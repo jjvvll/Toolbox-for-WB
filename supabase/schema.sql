@@ -160,3 +160,22 @@ where btrim(coalesce(e.entry->>'title', '')) <> ''
 -- ) with ordinality as t(title, position)
 -- where not n.deleted
 --   and btrim(t.title) <> '';
+
+-- Added 2026-11-30: saved links (the Links tool). Stored like notes: the whole link in
+-- `data`, with its name, address and group copied out for browsing in the Table Editor.
+-- Safe to run again.
+create table if not exists public.links (
+  id text primary key,
+  title text not null default '',
+  url text not null default '',
+  category text not null default '',      -- the link's group; empty for none
+  data jsonb not null,
+  updated_at bigint not null,             -- the app's edit time (ms since 1970)
+  deleted boolean not null default false, -- deleted in the app; kept so other browsers learn about it
+  synced_at timestamptz not null default now()
+);
+
+-- Right after the table, so it's never open: no policies, so the public key can't read or change it.
+alter table public.links enable row level security;
+
+create index if not exists links_category_idx on public.links (category);

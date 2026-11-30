@@ -10,11 +10,17 @@ export type Snippet = {
   fullWidth?: boolean;
   /** Content sections only: made for a short block of copy, or for several paragraphs. */
   length?: Length;
+  /** Video sections only: made for horizontal (16:9) or vertical (9:16) video. */
+  orientation?: Orientation;
   /** A button that can be added after the design's only one, with any rules it needs. */
   extraButton?: { html: string; css: string };
 };
 
 export type Length = "short" | "long";
+export type Orientation = "horizontal" | "vertical";
+
+/** The thumbnail YouTube keeps for every video, Shorts included; the play button shows it. */
+export const THUMBNAIL = "https://i.ytimg.com/vi/VIDEO_ID/hqdefault.jpg";
 
 // Every color comes from the Color Palette tool's :root variables, so a section
 // follows whatever palette the site uses.

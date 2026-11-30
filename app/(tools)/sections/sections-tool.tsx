@@ -20,6 +20,7 @@ import {
   resolveColor,
   withButtonStyles,
   type ButtonColorSet,
+  type ButtonColors,
   type ColorPart,
   type ColorState,
   type DesignedStyles,
@@ -30,8 +31,10 @@ import { buttonChoices, buttonCount, withButtons, type ButtonCount } from "./lib
 import { KINDS, STYLES } from "./lib/catalog";
 import { COLUMNS, ROWS, positionLabel, scopeHeading, withPosition, type Position } from "./lib/position";
 import { buildPreviewDoc, readTheme, type PreviewTheme, type SectionKind } from "./lib/preview";
-import { fillFor, type Audience, type Length, type Snippet } from "./lib/shared";
+import { fillFor, type Audience, type Length, type Orientation, type Snippet } from "./lib/shared";
 import { hasSiteFixes, hasSpacing, withSpacing } from "./lib/spacing";
+import { videoChoices, withVideos } from "./lib/videos";
+import { PLAYBACKS, PLAY_DESIGNED, hasPlayback, withPlayback, type Playback } from "./lib/playback";
 import { SITE_TEMPLATES, siteFixesCss, siteTemplateOf, type SiteTemplate } from "./lib/template";
 
 /** Widths the previews are laid out at. Cards always show the desktop layout, scaled down. */
@@ -41,12 +44,21 @@ type Device = keyof typeof VIEWPORTS;
 /** How many buttons a design shows: its choices, as built, and the one picked (null for as built). */
 type Buttons = { choices: ButtonCount[]; built: number; value: ButtonCount | null };
 
+/** How many videos a design with a list of them shows: its choices, as built, and the one picked (null for as built). */
+type Videos = { choices: number[]; built: number; value: number | null };
+
+/** How a design's videos start, and the play button's colors. Undefined for designs without video. */
+type PlaybackChoice = { value: Playback; colors: ButtonColors };
+
 /** A design ready to copy. `position` is undefined for sections that can't be positioned. */
 type Item = {
   key: string;
   snippet: Snippet;
   position?: Position | null;
   buttons: Buttons;
+  /** Null for designs without a list of videos. */
+  videos: Videos | null;
+  playback?: PlaybackChoice;
   colors: ButtonColorSet;
   /** The button text: a site template's (the chosen template's by default), custom values, or null for as designed. */
   font: ButtonText | null;
@@ -67,6 +79,11 @@ type Spacing = { keepSpace?: boolean; siteFixes?: boolean };
 const AUDIENCES: { id: Audience; label: string; detail: string }[] = [
   { id: "agent", label: "Individual", detail: "Agent Name, with a Learn More button to /about" },
   { id: "team", label: "Team", detail: "Team Name, with a Meet The Team button to /team" },
+];
+
+const ORIENTATIONS: { id: Orientation; label: string; detail: string }[] = [
+  { id: "horizontal", label: "Horizontal", detail: "Horizontal: 16:9 video, such as a YouTube video or a property tour." },
+  { id: "vertical", label: "Vertical", detail: "Vertical: 9:16 video, such as a Short, Reel or TikTok." },
 ];
 
 const LENGTHS: { id: Length; label: string; detail: string }[] = [
@@ -130,9 +147,15 @@ export default function SectionsTool() {
   const [kind, setKind] = useState<SectionKind>("opening");
   const [audience, setAudience] = useState<Audience>("agent");
   const [length, setLength] = useState<Length>("short");
+  const [orientation, setOrientation] = useState<Orientation>("horizontal");
   const [openKey, setOpenKey] = useState<string | null>(null);
   // Where each heading sits over the photo, by design. Unset means as designed.
   const [positions, setPositions] = useState<Record<string, Position | null>>({});
+  // How many videos each design with a list of them shows, by design. Unset means as built.
+  const [videoCounts, setVideoCounts] = useState<Record<string, number | null>>({});
+  // How each design's videos start, and its play button's colors, by design. Unset means a play button as designed.
+  const [playbacks, setPlaybacks] = useState<Record<string, Playback>>({});
+  const [playColors, setPlayColors] = useState<Record<string, ButtonColors>>({});
   // How many buttons each design shows, by design. Unset means as built.
   const [buttonCounts, setButtonCounts] = useState<Record<string, ButtonCount | null>>({});
   // Each design's button colors, by design. Unset means as designed.
@@ -154,13 +177,26 @@ export default function SectionsTool() {
   const currentKind = KINDS.find((k) => k.id === kind)!;
   const currentAudience = AUDIENCES.find((a) => a.id === audience)!;
   const currentLength = LENGTHS.find((l) => l.id === length)!;
+  const currentOrientation = ORIENTATIONS.find((o) => o.id === orientation)!;
   const byLength = currentKind.choice === "length";
+  const byOrientation = currentKind.choice === "orientation";
+  // The label and detail of the third filter level, whichever it is for this kind.
+  const currentChoice = byLength ? currentLength : byOrientation ? currentOrientation : { ...currentAudience, detail: "" };
   const items = useMemo(
     () =>
       style.sections[kind]
         .filter((snippet) => !byLength || snippet.length === length)
-        .map((snippet): Item => {
-          const key = `${style.id}-${kind}-${snippet.id}`;
+        .filter((snippet) => !byOrientation || snippet.orientation === orientation)
+        .map((built): Item => {
+          const key = `${style.id}-${kind}-${built.id}`;
+          // The video count goes first: it can repeat items that hold buttons.
+          const videoChoice = videoChoices(built);
+          const videos = videoChoice && { ...videoChoice, value: videoCounts[key] ?? null };
+          const counted = withVideos(built, videos?.value ?? null);
+          const playback = hasPlayback(counted)
+            ? { value: playbacks[key] ?? "button", colors: playColors[key] ?? {} }
+            : undefined;
+          const snippet = playback ? withPlayback(counted, playback.value, playback.colors, theme.vars) : counted;
           const value = buttonCounts[key] ?? null;
           const buttons = { choices: buttonChoices(snippet, kind), built: buttonCount(snippet, kind), value };
           const colors = buttonColors[key] ?? [];
@@ -172,7 +208,7 @@ export default function SectionsTool() {
           // The template's button design goes after the colors: it leaves colors, size and weight alone.
           const styled = siteButtons ? withTemplateButtons(colored, kind, template) : colored;
           const filled = { ...styled, html: fillFor(styled.html, audience) };
-          const item = { key, snippet: filled, buttons, colors, font, siteButtons, designed };
+          const item = { key, snippet: filled, buttons, videos, playback, colors, font, siteButtons, designed };
           // Profiles and content sections are full-width sections of their own, with spacing
           // choices; headings sit over a photo and can be positioned.
           const fixes = hasSiteFixes(template, kind) ? { siteFixes: siteFixes[key] ?? true } : {};
@@ -186,7 +222,7 @@ export default function SectionsTool() {
           if (!("siteFixes" in fixes)) return { ...item, snippet: placed, position };
           return { ...item, snippet: withSpacing(placed, kind, template, fixes), spacing: fixes, position };
         }),
-    [style, kind, audience, byLength, length, positions, buttonCounts, buttonColors, buttonFonts, ownButtons, keepSpace, siteFixes, template],
+    [style, kind, audience, byLength, length, byOrientation, orientation, positions, videoCounts, playbacks, playColors, theme, buttonCounts, buttonColors, buttonFonts, ownButtons, keepSpace, siteFixes, template],
   );
   const setColors = (key: string, colors: ButtonColorSet) =>
     setButtonColors((all) => ({ ...all, [key]: colors }));
@@ -196,6 +232,10 @@ export default function SectionsTool() {
   const colorVars = useMemo(() => colorVariables(theme.vars), [theme]);
   const setPosition = (key: string, position: Position | null) =>
     setPositions((all) => ({ ...all, [key]: position }));
+  const setVideos = (key: string, count: number | null) =>
+    setVideoCounts((all) => ({ ...all, [key]: count }));
+  const setPlayback = (key: string, value: Playback) => setPlaybacks((all) => ({ ...all, [key]: value }));
+  const setPlayColor = (key: string, colors: ButtonColors) => setPlayColors((all) => ({ ...all, [key]: colors }));
   const setButtons = (key: string, count: ButtonCount | null) =>
     setButtonCounts((all) => ({ ...all, [key]: count }));
   const setSpacing = (key: string, { keepSpace: keep, siteFixes: fixes }: Spacing) => {
@@ -260,7 +300,28 @@ export default function SectionsTool() {
           ))}
         </FilterRow>
 
-        {byLength ? (
+        {byOrientation ? (
+          <FilterRow label="Video">
+            {ORIENTATIONS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={orientation === o.id}
+                title={o.detail}
+                onClick={() => {
+                  setOrientation(o.id);
+                  setOpenKey(null);
+                }}
+                className={chip(orientation === o.id)}
+              >
+                {o.label}{" "}
+                <span className="font-normal opacity-70">
+                  {style.sections[kind].filter((snippet) => snippet.orientation === o.id).length}
+                </span>
+              </button>
+            ))}
+          </FilterRow>
+        ) : byLength ? (
           <FilterRow label="Length">
             {LENGTHS.map((l) => (
               <button
@@ -305,12 +366,12 @@ export default function SectionsTool() {
           {currentTemplate.label} <span className="text-zinc-400">/</span> {style.label}{" "}
           <span className="text-zinc-400">/</span> {currentKind.label}{" "}
           <span className="text-zinc-400">/</span>{" "}
-          {byLength ? currentLength.label : currentAudience.label}{" "}
+          {currentChoice.label}{" "}
           <span className="manga-sticker ml-1 align-middle">{items.length} designs</span>
         </h2>
         <p>
           {style.hint} {currentKind.hint}
-          {byLength && ` ${currentLength.detail}`}
+          {currentChoice.detail && ` ${currentChoice.detail}`}
         </p>
         <p>
           Click a preview to see it full size and on a phone. The text, links and images are
@@ -320,6 +381,13 @@ export default function SectionsTool() {
           Use the Buttons choice on a design to show two buttons, one, or none before copying. The
           HTML and CSS change to match: removed buttons take their CSS with them.
         </p>
+        {byOrientation && (
+          <p>
+            Designs with a Videos choice hold a list of videos: pick how many, from one up, and
+            the HTML gets that many, each with its own title and text to fill in. Extra videos
+            go on new rows at the bottom, and a short last row stays centered.
+          </p>
+        )}
         <p>
           Buttons start with {currentTemplate.label}&apos;s button design (padding, border width,
           corners, spacing) and text size and weight, so they match the site. Click a design to keep
@@ -366,6 +434,10 @@ export default function SectionsTool() {
             onPosition={(position) => setPosition(item.key, position)}
             buttons={item.buttons}
             onButtons={(count) => setButtons(item.key, count)}
+            videos={item.videos}
+            onVideos={(count) => setVideos(item.key, count)}
+            playback={item.playback}
+            onPlayback={(value) => setPlayback(item.key, value)}
             spacing={item.spacing}
             onSpacing={(spacing) => setSpacing(item.key, spacing)}
             theme={theme}
@@ -383,6 +455,11 @@ export default function SectionsTool() {
           onPosition={(position) => setPosition(open.key, position)}
           buttons={open.buttons}
           onButtons={(count) => setButtons(open.key, count)}
+          videos={open.videos}
+          onVideos={(count) => setVideos(open.key, count)}
+          playback={open.playback}
+          onPlayback={(value) => setPlayback(open.key, value)}
+          onPlayColors={(colors) => setPlayColor(open.key, colors)}
           spacing={open.spacing}
           onSpacing={(spacing) => setSpacing(open.key, spacing)}
           colors={open.colors}
@@ -484,6 +561,64 @@ function ButtonPicker({ buttons, onChange }: { buttons: Buttons; onChange: (coun
   );
 }
 
+/** Whether a design's videos wait for a click on the play button, or play by themselves. */
+function PlaybackPicker({ value, onChange }: { value: Playback; onChange: (value: Playback) => void }) {
+  return (
+    <div role="group" aria-label="Playback" className="flex shrink-0 items-center gap-1.5">
+      <span className="text-xs text-zinc-500">Start</span>
+      <div className="flex rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700">
+        {PLAYBACKS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={value === p.id}
+            title={p.detail}
+            onClick={() => onChange(p.id)}
+            className={`rounded-sm px-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+              value === p.id
+                ? "bg-blue-600 text-white"
+                : "text-zinc-600 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * How many videos a design with a list of them shows. Picking the number it was built
+ * with goes back to it as built.
+ */
+function VideoPicker({ videos, onChange }: { videos: Videos; onChange: (count: number | null) => void }) {
+  const current = videos.value ?? videos.built;
+  return (
+    <div role="group" aria-label="Videos" className="flex shrink-0 items-center gap-1.5">
+      <span className="text-xs text-zinc-500">Videos</span>
+      <div className="flex rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700">
+        {videos.choices.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={current === n}
+            title={n === 1 ? "One video" : `${n} videos`}
+            onClick={() => onChange(n === videos.built ? null : n)}
+            className={`min-w-6 rounded-sm px-1.5 text-xs font-medium tabular-nums transition-colors ${
+              current === n
+                ? "bg-blue-600 text-white"
+                : "text-zinc-600 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The buttons' text size and weight, from a site template, and each shown button's
  * border, background and text colors, normal and on hover. Every color is transparent
@@ -502,6 +637,7 @@ function ButtonStylePanel({
   onSiteButtons,
   colorVars,
   theme,
+  play,
 }: {
   /** How many buttons the design shows right now. */
   count: number;
@@ -515,8 +651,10 @@ function ButtonStylePanel({
   onSiteButtons: (on: boolean) => void;
   colorVars: string[];
   theme: PreviewTheme;
+  /** The play button's colors, for designs whose videos show one. */
+  play?: { colors: ButtonColors; onChange: (colors: ButtonColors) => void };
 }) {
-  if (count === 0) return null;
+  if (count === 0 && !play) return null;
   const templateLabel = SITE_TEMPLATES.find((t) => t.id === template)!.label;
   const set = (button: number, state: ColorState, part: ColorPart, choice: string) => {
     const next = [...colors];
@@ -573,187 +711,63 @@ function ButtonStylePanel({
       aria-label="Button styles"
       className="flex flex-col gap-4 border-t border-zinc-200 p-4 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l dark:border-zinc-800"
     >
-      <div>
-        <h3 className="text-sm font-medium">Button design</h3>
-        <p className="mt-0.5 text-xs text-zinc-500">
-          Padding, border width, corners, spacing and case. {templateLabel}&apos;s by default, so the
-          buttons match the site&apos;s; the colors below still apply either way.
-        </p>
-        <div role="group" aria-label="Button design" className="mt-2 grid grid-cols-2 gap-1.5">
-          {[
-            { on: true, label: templateLabel, detail: "The site's buttons" },
-            { on: false, label: "As designed", detail: "This design's own" },
-          ].map((option) => {
-            const active = siteButtons === option.on;
-            return (
-              <button
-                key={option.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSiteButtons(option.on)}
-                className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${
-                  active
-                    ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40"
-                    : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
-                }`}
-              >
-                <span className={`text-xs font-medium ${active ? "text-blue-700 dark:text-blue-300" : ""}`}>
-                  {option.label}
-                </span>
-                <span className="text-[11px] text-zinc-500">{option.detail}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div>
-        <h3 className="text-sm font-medium">Button text</h3>
-        <p className="mt-0.5 text-xs text-zinc-500">
-          Font size and weight for every button: {templateLabel}&apos;s by default, the design&apos;s
-          own, or your own.
-        </p>
-        <div role="group" aria-label="Button text" className="mt-2 grid grid-cols-2 gap-1.5">
-          {textOptions.map((option) => {
-            const active = (font?.preset ?? null) === option.id;
-            return (
-              <button
-                key={option.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onFont(option.id ? { preset: option.id } : null)}
-                className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${
-                  active
-                    ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40"
-                    : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
-                }`}
-              >
-                <span
-                  className={`text-xs font-medium ${active ? "text-blue-700 dark:text-blue-300" : ""}`}
-                >
-                  {option.label}
-                </span>
-                <span className="text-[11px] text-zinc-500 tabular-nums">
-                  {[option.size, option.weight && `weight ${option.weight}`].filter(Boolean).join(" · ")}
-                </span>
-              </button>
-            );
-          })}
-          <div
-            className={`col-span-2 rounded-md border px-2.5 py-1.5 transition-colors ${
-              custom
-                ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40"
-                : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
-            }`}
-          >
-            <button
-              type="button"
-              aria-pressed={!!custom}
-              onClick={() => !custom && startCustom()}
-              className="flex w-full flex-col items-start text-left"
-            >
-              <span className={`text-xs font-medium ${custom ? "text-blue-700 dark:text-blue-300" : ""}`}>
-                Custom
-              </span>
-              {!custom && <span className="text-[11px] text-zinc-500">Your own size and weight</span>}
-            </button>
-            {custom && (
-              <div className="mt-1.5 grid grid-cols-2 gap-2 pb-0.5">
-                <label className="flex flex-col gap-0.5">
-                  <span className="text-[11px] text-zinc-500">Size</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={custom.size}
-                    placeholder={own?.size ?? "14px"}
-                    aria-invalid={!sizeValid}
-                    onChange={(e) => onFont({ ...custom, size: e.target.value })}
-                    className={`h-7 min-w-0 rounded-md border bg-background px-1.5 text-xs tabular-nums ${
-                      sizeValid ? "border-zinc-300 dark:border-zinc-700" : "border-red-500"
-                    }`}
-                  />
-                </label>
-                <label className="flex flex-col gap-0.5">
-                  <span className="text-[11px] text-zinc-500">Weight</span>
-                  <select
-                    value={custom.weight}
-                    onChange={(e) => onFont({ ...custom, weight: e.target.value })}
-                    className="h-7 min-w-0 rounded-md border border-zinc-300 bg-background px-1.5 text-xs dark:border-zinc-700"
-                  >
-                    <option value="">As designed{own?.weight ? ` (${own.weight})` : ""}</option>
-                    {FONT_WEIGHTS.map((w) => (
-                      <option key={w} value={w}>
-                        {w}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className={`col-span-2 text-[11px] ${sizeValid ? "text-zinc-500" : "text-red-600"}`}>
-                  {sizeValid
-                    ? "A number is read as px; rem and em work too. Leave blank to keep the design's."
-                    : "Use a number such as 13, or 13px, 0.8rem or 0.8em."}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h3 className="text-sm font-medium">Button colors</h3>
-        <p className="mt-0.5 text-xs text-zinc-500">
-          From the palette&apos;s :root variables, or transparent. Written into the design&apos;s CSS.
-        </p>
-      </div>
-
-      {Array.from({ length: count }, (_, button) => (
+      {play && (
         <section
-          key={button}
-          aria-label={buttonLabel(button)}
+          aria-label="Play button"
           className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide uppercase">{buttonLabel(button)}</span>
-            {hasColors([colors[button] ?? {}]) && (
+            <span className="text-xs font-semibold tracking-wide uppercase">Play button</span>
+            {Object.values(play.colors).some((parts) => Object.keys(parts ?? {}).length) && (
               <button
                 type="button"
-                onClick={() => {
-                  const next = [...colors];
-                  next[button] = {};
-                  onChange(next);
-                }}
+                onClick={() => play.onChange({})}
                 className="text-xs text-blue-600 hover:underline dark:text-blue-400"
               >
                 Reset
               </button>
             )}
           </div>
-
+          <p className="-mt-1.5 text-xs text-zinc-500">
+            Shown over each video&apos;s YouTube thumbnail until it&apos;s clicked. It sits inside the
+            video&apos;s embed, where the site&apos;s :root variables can&apos;t reach, so its colors are
+            written in as fixed values from {theme.fromPalette ? "your saved palette" : "the sample palette"}:
+            copy again after changing the palette.
+          </p>
           {COLOR_STATES.map((s) => (
             <fieldset key={s.id} className="flex flex-col gap-1.5">
               <legend className="mb-1.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
                 {s.label}
               </legend>
               {COLOR_PARTS.map((p) => {
-                const choice = colors[button]?.[s.id]?.[p.id];
+                const choice = play.colors[s.id]?.[p.id];
+                const own = PLAY_DESIGNED[s.id][p.id];
+                const label = `As designed (${describeColor(own)})`;
                 return (
                   <label key={p.id} className="grid grid-cols-[5rem_1fr] items-center gap-2">
-                    <span className="text-xs text-zinc-600 dark:text-zinc-400">{p.label}</span>
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                      {p.id === "text" ? "Icon" : p.label}
+                    </span>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span
                         aria-hidden
                         className="size-5 shrink-0 rounded border border-zinc-300 dark:border-zinc-700"
-                        style={{ background: swatch(valueOf(button, s.id, p.id)) }}
+                        style={{ background: swatch(choice ? colorValue(choice) : own) }}
                       />
                       <select
-                        title={choice ? colorValue(choice) : designedLabel(button, s.id, p.id)}
+                        title={choice ? colorValue(choice) : label}
                         value={choice ?? ""}
-                        onChange={(e) => set(button, s.id, p.id, e.target.value)}
+                        onChange={(e) => {
+                          const parts = { ...play.colors[s.id] };
+                          if (e.target.value) parts[p.id] = e.target.value;
+                          else delete parts[p.id];
+                          play.onChange({ ...play.colors, [s.id]: parts });
+                        }}
                         className={`h-7 min-w-0 flex-1 rounded-md border border-zinc-300 bg-background px-1.5 text-xs dark:border-zinc-700 ${
                           choice ? "" : "text-zinc-500"
                         }`}
                       >
-                        <option value="">{designedLabel(button, s.id, p.id)}</option>
+                        <option value="">{label}</option>
                         <option value={TRANSPARENT}>transparent</option>
                         {colorVars.map((name) => (
                           <option key={name} value={name}>
@@ -768,7 +782,207 @@ function ButtonStylePanel({
             </fieldset>
           ))}
         </section>
-      ))}
+      )}
+      {count > 0 && (
+        <>
+          <div>
+            <h3 className="text-sm font-medium">Button design</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Padding, border width, corners, spacing and case. {templateLabel}&apos;s by default, so the
+              buttons match the site&apos;s; the colors below still apply either way.
+            </p>
+            <div role="group" aria-label="Button design" className="mt-2 grid grid-cols-2 gap-1.5">
+              {[
+                { on: true, label: templateLabel, detail: "The site's buttons" },
+                { on: false, label: "As designed", detail: "This design's own" },
+              ].map((option) => {
+                const active = siteButtons === option.on;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSiteButtons(option.on)}
+                    className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${
+                      active
+                        ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40"
+                        : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
+                    }`}
+                  >
+                    <span className={`text-xs font-medium ${active ? "text-blue-700 dark:text-blue-300" : ""}`}>
+                      {option.label}
+                    </span>
+                    <span className="text-[11px] text-zinc-500">{option.detail}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-medium">Button text</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Font size and weight for every button: {templateLabel}&apos;s by default, the design&apos;s
+              own, or your own.
+            </p>
+            <div role="group" aria-label="Button text" className="mt-2 grid grid-cols-2 gap-1.5">
+              {textOptions.map((option) => {
+                const active = (font?.preset ?? null) === option.id;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onFont(option.id ? { preset: option.id } : null)}
+                    className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${
+                      active
+                        ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40"
+                        : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
+                    }`}
+                  >
+                    <span
+                      className={`text-xs font-medium ${active ? "text-blue-700 dark:text-blue-300" : ""}`}
+                    >
+                      {option.label}
+                    </span>
+                    <span className="text-[11px] text-zinc-500 tabular-nums">
+                      {[option.size, option.weight && `weight ${option.weight}`].filter(Boolean).join(" · ")}
+                    </span>
+                  </button>
+                );
+              })}
+              <div
+                className={`col-span-2 rounded-md border px-2.5 py-1.5 transition-colors ${
+                  custom
+                    ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40"
+                    : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-pressed={!!custom}
+                  onClick={() => !custom && startCustom()}
+                  className="flex w-full flex-col items-start text-left"
+                >
+                  <span className={`text-xs font-medium ${custom ? "text-blue-700 dark:text-blue-300" : ""}`}>
+                    Custom
+                  </span>
+                  {!custom && <span className="text-[11px] text-zinc-500">Your own size and weight</span>}
+                </button>
+                {custom && (
+                  <div className="mt-1.5 grid grid-cols-2 gap-2 pb-0.5">
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-zinc-500">Size</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={custom.size}
+                        placeholder={own?.size ?? "14px"}
+                        aria-invalid={!sizeValid}
+                        onChange={(e) => onFont({ ...custom, size: e.target.value })}
+                        className={`h-7 min-w-0 rounded-md border bg-background px-1.5 text-xs tabular-nums ${
+                          sizeValid ? "border-zinc-300 dark:border-zinc-700" : "border-red-500"
+                        }`}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-zinc-500">Weight</span>
+                      <select
+                        value={custom.weight}
+                        onChange={(e) => onFont({ ...custom, weight: e.target.value })}
+                        className="h-7 min-w-0 rounded-md border border-zinc-300 bg-background px-1.5 text-xs dark:border-zinc-700"
+                      >
+                        <option value="">As designed{own?.weight ? ` (${own.weight})` : ""}</option>
+                        {FONT_WEIGHTS.map((w) => (
+                          <option key={w} value={w}>
+                            {w}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <p className={`col-span-2 text-[11px] ${sizeValid ? "text-zinc-500" : "text-red-600"}`}>
+                      {sizeValid
+                        ? "A number is read as px; rem and em work too. Leave blank to keep the design's."
+                        : "Use a number such as 13, or 13px, 0.8rem or 0.8em."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-medium">Button colors</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              From the palette&apos;s :root variables, or transparent. Written into the design&apos;s CSS.
+            </p>
+          </div>
+
+          {Array.from({ length: count }, (_, button) => (
+            <section
+              key={button}
+              aria-label={buttonLabel(button)}
+              className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold tracking-wide uppercase">{buttonLabel(button)}</span>
+                {hasColors([colors[button] ?? {}]) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...colors];
+                      next[button] = {};
+                      onChange(next);
+                    }}
+                    className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {COLOR_STATES.map((s) => (
+                <fieldset key={s.id} className="flex flex-col gap-1.5">
+                  <legend className="mb-1.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+                    {s.label}
+                  </legend>
+                  {COLOR_PARTS.map((p) => {
+                    const choice = colors[button]?.[s.id]?.[p.id];
+                    return (
+                      <label key={p.id} className="grid grid-cols-[5rem_1fr] items-center gap-2">
+                        <span className="text-xs text-zinc-600 dark:text-zinc-400">{p.label}</span>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            aria-hidden
+                            className="size-5 shrink-0 rounded border border-zinc-300 dark:border-zinc-700"
+                            style={{ background: swatch(valueOf(button, s.id, p.id)) }}
+                          />
+                          <select
+                            title={choice ? colorValue(choice) : designedLabel(button, s.id, p.id)}
+                            value={choice ?? ""}
+                            onChange={(e) => set(button, s.id, p.id, e.target.value)}
+                            className={`h-7 min-w-0 flex-1 rounded-md border border-zinc-300 bg-background px-1.5 text-xs dark:border-zinc-700 ${
+                              choice ? "" : "text-zinc-500"
+                            }`}
+                          >
+                            <option value="">{designedLabel(button, s.id, p.id)}</option>
+                            <option value={TRANSPARENT}>transparent</option>
+                            {colorVars.map((name) => (
+                              <option key={name} value={name}>
+                                {name}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              ))}
+            </section>
+          ))}
+        </>
+      )}
     </aside>
   );
 }
@@ -836,6 +1050,10 @@ function Card({
   onPosition,
   buttons,
   onButtons,
+  videos,
+  onVideos,
+  playback,
+  onPlayback,
   spacing,
   onSpacing,
   theme,
@@ -849,6 +1067,10 @@ function Card({
   onPosition: (position: Position | null) => void;
   buttons: Buttons;
   onButtons: (count: ButtonCount | null) => void;
+  videos: Videos | null;
+  onVideos: (count: number | null) => void;
+  playback?: PlaybackChoice;
+  onPlayback: (value: Playback) => void;
   spacing?: Spacing;
   onSpacing: (spacing: Spacing) => void;
   theme: PreviewTheme;
@@ -904,8 +1126,10 @@ function Card({
             <CopyButton text={snippet.css} label="Copy CSS" />
           </div>
         </div>
-        {(buttons.choices.length > 0 || position !== undefined || spacing) && (
+        {(buttons.choices.length > 0 || videos || playback || position !== undefined || spacing) && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {videos && <VideoPicker videos={videos} onChange={onVideos} />}
+            {playback && <PlaybackPicker value={playback.value} onChange={onPlayback} />}
             <ButtonPicker buttons={buttons} onChange={onButtons} />
             {spacing && <SpacingToggles spacing={spacing} onChange={onSpacing} fixes={siteFixesCss(template, kind)} />}
             {position !== undefined && (
@@ -1000,6 +1224,11 @@ function Detail({
   onPosition,
   buttons,
   onButtons,
+  videos,
+  onVideos,
+  playback,
+  onPlayback,
+  onPlayColors,
   spacing,
   onSpacing,
   colors,
@@ -1020,6 +1249,11 @@ function Detail({
   onPosition: (position: Position | null) => void;
   buttons: Buttons;
   onButtons: (count: ButtonCount | null) => void;
+  videos: Videos | null;
+  onVideos: (count: number | null) => void;
+  playback?: PlaybackChoice;
+  onPlayback: (value: Playback) => void;
+  onPlayColors: (colors: ButtonColors) => void;
   spacing?: Spacing;
   onSpacing: (spacing: Spacing) => void;
   colors: ButtonColorSet;
@@ -1050,6 +1284,8 @@ function Detail({
             <PositionPicker value={position} onChange={onPosition} fullWidth={snippet.fullWidth} />
           </div>
         )}
+        {videos && <VideoPicker videos={videos} onChange={onVideos} />}
+        {playback && <PlaybackPicker value={playback.value} onChange={onPlayback} />}
         <ButtonPicker buttons={buttons} onChange={onButtons} />
         {spacing && <SpacingToggles spacing={spacing} onChange={onSpacing} fixes={siteFixesCss(template, kind)} />}
         {(Object.keys(VIEWPORTS) as Device[]).map((d) => (
@@ -1104,6 +1340,7 @@ function Detail({
           onSiteButtons={onSiteButtons}
           colorVars={colorVars}
           theme={theme}
+          play={playback?.value === "button" ? { colors: playback.colors, onChange: onPlayColors } : undefined}
         />
       </div>
     </Modal>

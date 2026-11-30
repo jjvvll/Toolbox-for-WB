@@ -141,8 +141,23 @@ export type Template = {
   updatedAt: number;
 };
 
+/** A saved link (the Links tool). */
+export type Link = {
+  id: string;
+  title: string;
+  url: string;
+  /** A group name, like "Clients" or "Docs"; empty for none. */
+  category: string;
+  /** A short note about the link. */
+  note: string;
+  /** Pinned links come first. */
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+};
+
 /** The tables copied to the database (Supabase). */
-export const SYNCED_TABLES = ["notes", "folders", "templates"] as const;
+export const SYNCED_TABLES = ["notes", "folders", "templates", "links"] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
 /** The last version of a record the database has: `rev` is the record's updatedAt when it was saved there. */
@@ -157,6 +172,7 @@ export const db = new Dexie("toolbox-notes") as Dexie & {
   notes: EntityTable<Note, "id">;
   folders: EntityTable<Folder, "id">;
   templates: EntityTable<Template, "id">;
+  links: EntityTable<Link, "id">;
   synced: EntityTable<SyncMark, "key">;
   tombstones: EntityTable<Tombstone, "key">;
 };
@@ -170,11 +186,14 @@ db.version(2).stores({
   synced: "key",
   tombstones: "key",
 });
+db.version(3).stores({
+  links: "id, category, updatedAt",
+});
 
 // Every change gets a fresh updatedAt, which is how the sync spots what the database
 // doesn't have yet. A write that sets updatedAt itself (like a record coming from the
 // database) keeps its own.
-for (const table of [db.notes, db.folders, db.templates]) {
+for (const table of [db.notes, db.folders, db.templates, db.links]) {
   const t = table as unknown as EntityTable<{ id: string; updatedAt?: number }, "id">;
   t.hook("creating", (_key, obj) => {
     if (!obj.updatedAt) obj.updatedAt = Date.now();
@@ -200,7 +219,7 @@ export type RecordChanges = {
 };
 
 const changeListeners = new Set<(c: RecordChanges) => void>();
-/** Calls `fn` after every committed write to notes, folders or templates. Returns the unsubscribe. */
+/** Calls `fn` after every committed write to notes, folders, templates or links. Returns the unsubscribe. */
 export function onRecordsChanged(fn: (c: RecordChanges) => void) {
   changeListeners.add(fn);
   return () => void changeListeners.delete(fn);

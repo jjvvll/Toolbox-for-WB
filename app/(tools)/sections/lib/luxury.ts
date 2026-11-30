@@ -26,10 +26,10 @@ import {
 // Openings
 // =====================================================================
 
-const DIAMOND = `<div class="hero-divider"><span></span></div>`;
+const DIAMOND = `<div class="hero-divider"><span aria-hidden="true">◆</span></div>`;
 const DIAMOND_CSS = `.hero-divider { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 0 0 26px }
   .hero-divider::before, .hero-divider::after { content: ""; width: 72px; height: 1px; background: ${LIGHT} }
-  .hero-divider span { width: 7px; height: 7px; background: ${ACCENT}; transform: rotate(45deg) }`;
+  .hero-divider span { width: 7px; height: 7px; background: ${ACCENT}; transform: rotate(45deg); font-size: 0; line-height: 0; overflow: hidden }`;
 
 const BUTTONS = wrap(
   "div",
@@ -139,7 +139,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
         "hero-copy__body",
         O.SUB,
         O.TITLE,
-        `<p class="hero-meta">Brokerage Name <span></span> Est. 0000</p>`,
+        `<p class="hero-meta">Brokerage Name <span aria-hidden="true">—</span> Est. 0000</p>`,
         LINKS,
       ),
     ),
@@ -152,7 +152,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
     luxText({ pre: false, title: "72px", titleSm: "36px", gap: "24px" }),
     `.hero-subtitle { margin-bottom: 14px }
      .hero-meta { display: flex; align-items: center; gap: 16px; margin: 0 0 38px; color: ${LIGHT}; font-size: 11px; letter-spacing: 6px; text-transform: uppercase }
-     .hero-meta span { width: 28px; height: 1px; background: ${LIGHT} }
+     .hero-meta span { width: 28px; height: 1px; background: ${LIGHT}; font-size: 0; line-height: 0; overflow: hidden }
      @media (max-width: 768px) { .hero-meta { justify-content: center; gap: 10px; font-size: 10px; letter-spacing: 3px } .hero-meta span { width: 16px } }`,
     luxLinks(),
   ),
@@ -471,7 +471,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
     box("hero-copy hero-copy--ring", box("hero-copy__ring", O.PRE, O.TITLE, O.SUB), LINKS),
     O.centered("ring", "720px"),
     `.hero-copy__ring { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 390px; max-width: 100%; min-height: 390px; margin: 0 auto 36px; padding: 44px; border: 1px solid ${LIGHT}; border-radius: 50%; outline: 1px solid ${LINE_ON_DARK}; outline-offset: -12px }
-     @media (max-width: 768px) { .hero-copy__ring { width: 320px; min-height: 320px; margin-bottom: 28px; padding: 36px } }`,
+     @media (max-width: 768px) { .hero-copy__ring { width: 100%; max-width: 320px; min-height: 0; aspect-ratio: 1 / 1; margin-bottom: 28px; padding: 32px } }`,
     luxText({ title: "40px", titleSm: "27px", gap: "16px" }),
     `.hero-pretitle { font-size: 10px; letter-spacing: 5px }
      .hero-title { letter-spacing: 3px }
@@ -519,11 +519,11 @@ export const LUXURY_OPENINGS: Snippet[] = [
     "Narrow dark panel",
     box(
       "hero-copy hero-copy--suite",
-      box("hero-copy__body", O.PRE, O.TITLE, `<div class="hero-rule"></div>`, O.SUB, BUTTONS),
+      box("hero-copy__body", O.PRE, O.TITLE, `<div class="hero-rule" aria-hidden="true">—</div>`, O.SUB, BUTTONS),
     ),
     O.wide("suite", "left"),
     `.hero-copy__body { max-width: 450px; padding: 60px 50px; background: ${shade(0.72)}; border-block: 1px solid ${ACCENT}; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
-     .hero-rule { width: 64px; height: 1px; margin: 0 0 24px; background: ${ACCENT} }`,
+     .hero-rule { width: 64px; height: 1px; margin: 0 0 24px; background: ${ACCENT}; font-size: 0; line-height: 0; overflow: hidden }`,
     O.centerOnPhones(
       "suite",
       `.hero-copy__body { margin-inline: auto; padding: 44px 26px } .hero-rule { margin-inline: auto }`,
@@ -542,7 +542,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
 
 const LEAD = `<p class="profile__lead">A short, elegant opening line goes here.</p>`;
 const SIGN = `<p class="profile__signature">%NAME%</p>`;
-const DIVIDER = `<div class="profile__divider"><span></span></div>`;
+const DIVIDER = `<div class="profile__divider"><span aria-hidden="true">◆</span></div>`;
 
 const lead = (ink: string) =>
   `.profile__lead { margin: 0 0 20px; color: ${ink}; font-family: ${HEADING_FONT}; font-size: 22px; font-style: italic; line-height: 1.5 }`;
@@ -551,7 +551,7 @@ const signature = (ink: string) =>
 const divider = (line: string, align: "center" | "flex-start") =>
   `.profile__divider { display: flex; align-items: center; justify-content: ${align}; gap: 14px; margin: 0 0 28px }
    .profile__divider::before, .profile__divider::after { content: ""; width: 56px; height: 1px; background: ${line} }
-   .profile__divider span { width: 6px; height: 6px; background: ${ACCENT}; transform: rotate(45deg) }`;
+   .profile__divider span { width: 6px; height: 6px; background: ${ACCENT}; transform: rotate(45deg); font-size: 0; line-height: 0; overflow: hidden }`;
 const CENTER_DIVIDER_ON_PHONES = `@media (max-width: 768px) { .profile__divider { justify-content: center } }`;
 
 /** A hairline drawn inside the photo's edges. */
@@ -925,7 +925,9 @@ export const LUXURY_PROFILES: Snippet[] = [
           .profile__media::after { border-color: ${LINE_ON_DARK}; transform: rotate(-14deg) }
           .profile__image { aspect-ratio: 3 / 4; border-radius: 50% }
           ${lead(LIGHT)}`,
-    responsive: P.twoCol({ tablet: `.profile__media { max-width: 290px; margin: 48px auto 24px; order: 0 }` }).responsive,
+    // The rings are turned, so they reach past the oval: on small phones it shrinks to keep them on screen.
+    responsive: `${P.twoCol({ tablet: `.profile__media { max-width: 290px; margin: 48px auto 24px; order: 0 }` }).responsive}
+          @media (max-width: 480px) { .profile__media { max-width: 240px } }`,
   }),
 
   lux({

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Dela_Gothic_One, Geist, Geist_Mono, Zen_Kaku_Gothic_New } from "next/font/google";
 import AnimeSceneLoader from "@/components/anime-scene-loader";
+import ClientTimerLoader from "@/components/client-timer-loader";
 import ErrorCapture from "@/components/error-capture";
 import SyncAgent from "@/components/sync-agent";
 import "./globals.css";
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ErrorCapture />
         <SyncAgent />
         <AnimeSceneLoader />
+        <ClientTimerLoader />
         {children}
       </body>
     </html>

@@ -13,6 +13,8 @@ const PARTS: Record<SectionKind, { wrapper: string; selectors: string[] }> = {
   profile: { wrapper: "profile__actions", selectors: [".profile__actions", ".profile__btn"] },
   text: { wrapper: "content-block__actions", selectors: [".content-block__actions", ".content-block__btn"] },
   media: { wrapper: "content-block__actions", selectors: [".content-block__actions", ".content-block__btn"] },
+  video: { wrapper: "content-block__actions", selectors: [".content-block__actions", ".content-block__btn"] },
+  mixed: { wrapper: "content-block__actions", selectors: [".content-block__actions", ".content-block__btn"] },
 };
 
 /**

@@ -1,4 +1,4 @@
-// Copies notes (with their folders and templates) and the error log to the database
+// Copies notes (with their folders and templates), saved links and the error log to the database
 // (Supabase, through /api/sync). Everything is saved in the browser first; this sends
 // what the database doesn't have yet and keeps retrying until it's stored, so nothing
 // typed waits on the network. It also brings in changes made in another browser.
@@ -106,8 +106,9 @@ async function initialScan() {
     });
     for (const id of await db[table].toCollection().primaryKeys()) if (!seen.has(String(id))) check(table, String(id), undefined);
   }
-  // Folders are small.
+  // Folders and links are small.
   for (const f of await db.folders.toArray()) check("folders", f.id, f.updatedAt);
+  for (const l of await db.links.toArray()) check("links", l.id, l.updatedAt);
   tombstoneKeys = new Set((await db.tombstones.toCollection().primaryKeys()).map(String));
 }
 
@@ -306,7 +307,7 @@ async function pull() {
   const res = await fetch("/api/sync", { cache: "no-store" });
   if (!res.ok) return;
   const remote = (await res.json()) as PullResponse;
-  await db.transaction("rw", [db.notes, db.folders, db.templates, db.synced, db.tombstones], async () => {
+  await db.transaction("rw", [db.notes, db.folders, db.templates, db.links, db.synced, db.tombstones], async () => {
     const marks = new Map((await db.synced.toArray()).map((m) => [m.key, m.rev]));
     const tombstones = new Set((await db.tombstones.toArray()).map((t) => t.key));
     for (const table of SYNCED_TABLES) {

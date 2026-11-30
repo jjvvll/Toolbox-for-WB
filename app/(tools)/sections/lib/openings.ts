@@ -226,10 +226,10 @@ export const OPENINGS: Snippet[] = [
   opening(
     "logo-rule",
     "Logo, rule and name",
-    box("hero-copy hero-copy--logo-rule", logo(), `<div class="hero-rule"></div>`, TITLE, SUB, BUTTONS),
+    box("hero-copy hero-copy--logo-rule", logo(), `<div class="hero-rule" aria-hidden="true">—</div>`, TITLE, SUB, BUTTONS),
     centered("logo-rule", "820px"),
     `.agent-logo { display: block; width: 320px; max-width: 70%; height: auto; margin-inline: auto }
-     .hero-rule { width: 72px; height: 1px; margin: 28px auto; background: ${LIGHT} }`,
+     .hero-rule { width: 72px; height: 1px; margin: 28px auto; background: ${LIGHT}; font-size: 0; line-height: 0; overflow: hidden }`,
     text({ pre: false, title: "34px", titleSm: "26px", gap: "12px" }),
     `.hero-title { font-weight: 300 !important; letter-spacing: 8px }`,
     buttons(),

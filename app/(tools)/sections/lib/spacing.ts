@@ -11,6 +11,8 @@ const WRAPPERS: Partial<Record<SectionKind, string>> = {
   profile: ".profile",
   text: ".content-block",
   media: ".content-block",
+  video: ".content-block",
+  mixed: ".content-block",
 };
 
 /** Profiles and content sections have the space choice; headings don't. */

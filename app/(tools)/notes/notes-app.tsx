@@ -11,7 +11,7 @@ import { CardSyncMark, SyncBanner } from "./sync-status";
 import TemplatesDialog from "./templates-dialog";
 import { exportBackup, importBackup, parseBackup } from "./lib/backup";
 import { htmlToPlainText, noteFullHtml } from "./lib/convert";
-import { LINK_FIELDS, askNewFolder, createNote, deleteNoteWithConfirm, deleteRecords, db, listFolders, type Folder, type Note } from "./lib/db";
+import { LINK_FIELDS, askNewFolder, createNote, deleteNoteWithConfirm, deleteRecords, db, listFolders, updateNote, type Folder, type Note } from "./lib/db";
 import { useNoteIndex, type NoteSummary } from "./lib/note-index";
 import { closeNoteWindow, openNote, useNoteWindow } from "./lib/note-window";
 import { displayTitle, noteMatcher, relativeTime } from "./lib/search";
@@ -376,7 +376,7 @@ export default function NotesApp() {
             <li key={n.id}>
               <NoteCard
                 note={n}
-                folderName={folders.find((f) => f.id === n.folderId)?.name}
+                folders={folders}
                 isOpen={win.id === n.id}
                 selecting={!!selected}
                 isSelected={!!selected?.has(n.id)}
@@ -473,14 +473,14 @@ function SelectionBar({
  */
 const NoteCard = memo(function NoteCard({
   note,
-  folderName,
+  folders,
   isOpen,
   selecting,
   isSelected,
   onToggleSelected,
 }: {
   note: NoteSummary;
-  folderName?: string;
+  folders: Folder[];
   isOpen: boolean;
   /** Picking notes to delete: a click selects the note instead of opening it. */
   selecting: boolean;
@@ -562,7 +562,7 @@ const NoteCard = memo(function NoteCard({
         </div>
       )}
       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-zinc-500">
-        {folderName && <span>📁 {folderName}</span>}
+        <CardFolderPicker note={note} folders={folders} />
         {note.tags.map((t) => (
           <span key={t}>#{t}</span>
         ))}
@@ -572,6 +572,47 @@ const NoteCard = memo(function NoteCard({
     </div>
   );
 });
+
+const NEW_FOLDER = "__new";
+
+/**
+ * The note's folder on its card: pick another to move the note without opening it.
+ * A see-through native select sits over the label, so it keeps the browser's menu and keyboard use.
+ */
+function CardFolderPicker({ note, folders }: { note: NoteSummary; folders: Folder[] }) {
+  const current = folders.find((f) => f.id === note.folderId);
+  return (
+    <label
+      title={`Move to another folder (now: ${current?.name ?? "No folder"})`}
+      onClick={(e) => e.stopPropagation()} // don't open the note
+      onKeyDown={(e) => e.stopPropagation()}
+      className="relative inline-flex max-w-[11rem] cursor-pointer items-center gap-1 border-2 border-dashed border-zinc-400 px-1.5 py-0.5 text-zinc-600 hover:border-solid hover:border-[var(--ink)] hover:bg-[var(--yellow)] hover:text-[var(--ink)] has-[:focus-visible]:border-solid has-[:focus-visible]:border-[var(--ink)] has-[:focus-visible]:bg-[var(--yellow)]"
+    >
+      <span aria-hidden>📁</span>
+      <span className="truncate">{current?.name ?? "No folder"}</span>
+      <span aria-hidden className="text-[9px]">▼</span>
+      <select
+        value={current?.id ?? ""}
+        onChange={async (e) => {
+          const value = e.target.value;
+          const picked = value === NEW_FOLDER ? await askNewFolder() : value || null;
+          if (value === NEW_FOLDER && !picked) return;
+          await updateNote(note.id, { folderId: picked });
+        }}
+        aria-label={`Folder for ${displayTitle(note)}`}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        <option value="">No folder</option>
+        {folders.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.name}
+          </option>
+        ))}
+        <option value={NEW_FOLDER}>+ New folder…</option>
+      </select>
+    </label>
+  );
+}
 
 function TemplateMenu({
   templates,

@@ -53,7 +53,7 @@ export const KINDS: {
    * The choice offered under the section: who it names (an agent or a team), or
    * how much copy it holds.
    */
-  choice: "audience" | "length";
+  choice: "audience" | "length" | "orientation";
 }[] = [
   {
     id: "opening",
@@ -78,5 +78,17 @@ export const KINDS: {
     label: "Text + image",
     hint: "Layouts for copy a client sends over with photos. Each one brings its own full-width background.",
     choice: "length",
+  },
+  {
+    id: "video",
+    label: "Text + video",
+    hint: "Layouts for copy with a video. Each one brings its own full-width background. Replace VIDEO_ID in the YouTube embed with the video's ID (a Short's ID works too), or swap the iframe for a Vimeo embed or a <video> tag with the same class.",
+    choice: "orientation",
+  },
+  {
+    id: "mixed",
+    label: "Text + image + video",
+    hint: "Layouts for copy with both photos and a video. Each one brings its own full-width background. Replace VIDEO_ID in the YouTube embed with the video's ID (a Short's ID works too), or swap the iframe for a Vimeo embed or a <video> tag with the same class.",
+    choice: "orientation",
   },
 ];

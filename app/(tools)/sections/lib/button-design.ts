@@ -37,6 +37,8 @@ const HOLDER: Record<SectionKind, string> = {
   profile: ".profile__actions",
   text: ".content-block__actions",
   media: ".content-block__actions",
+  video: ".content-block__actions",
+  mixed: ".content-block__actions",
 };
 
 /**

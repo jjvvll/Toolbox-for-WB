@@ -1,12 +1,12 @@
 import { supabaseServer } from "@/lib/supabase-server";
 
-// The database copy of the notes (with their folders and templates) and the error log.
+// The database copy of the notes (with their folders and templates), saved links and the error log.
 // The browser saves everything locally first and sends changes here until they're stored.
 // Behind the app's login like every /api route; only this server holds the secret key.
 
-const TABLES = ["notes", "folders", "templates"] as const;
+const TABLES = ["notes", "folders", "templates", "links"] as const;
 type Table = (typeof TABLES)[number];
-const LABEL_COLUMN: Record<Table, "title" | "name"> = { notes: "title", folders: "name", templates: "name" };
+const LABEL_COLUMN: Record<Table, "title" | "name"> = { notes: "title", folders: "name", templates: "name", links: "title" };
 const PAGE = 1000;
 
 export type RemoteRow = { id: string; data: Record<string, unknown>; updated_at: number; deleted: boolean };
@@ -23,8 +23,10 @@ export type PushBody = {
 type DbError = { code?: string; message: string } | null;
 
 /** A readable answer for a database error; a missing table means schema.sql hasn't been run. */
+const isMissingTable = (error: NonNullable<DbError>) => error.code === "PGRST205" || error.code === "42P01";
+
 function failure(error: NonNullable<DbError>) {
-  if (error.code === "PGRST205" || error.code === "42P01") {
+  if (isMissingTable(error)) {
     return Response.json({ error: "The database tables don't exist yet: run supabase/schema.sql in the Supabase SQL editor.", code: "not-set-up" }, { status: 503 });
   }
   return Response.json({ error: `Database error: ${error.message}` }, { status: 502 });
@@ -42,6 +44,9 @@ export async function GET() {
     out[table] = [];
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await db.from(table).select("id, data, updated_at, deleted").order("id").range(from, from + PAGE - 1);
+      // The links table comes from a later addition to schema.sql; until that's run, the
+      // notes still sync and there are simply no links to bring in.
+      if (error && table === "links" && isMissingTable(error)) break;
       if (error) return failure(error);
       out[table].push(...(data as RemoteRow[]));
       if (data.length < PAGE) break;
@@ -84,6 +89,8 @@ export async function POST(request: Request) {
       synced_at: now,
       // Notes: a copy of the compliance page in its own column, for browsing in Supabase.
       ...(table === "notes" ? { compliance: complianceColumn(r.compliance) } : {}),
+      // Links: the address and group in their own columns, for browsing in Supabase.
+      ...(table === "links" ? { url: String(r.url ?? ""), category: String(r.category ?? "") } : {}),
     }));
     let { error } = await db.from(table).upsert(rows, { onConflict: "id" });
     // The compliance column comes from a later addition to schema.sql; until that's run,

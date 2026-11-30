@@ -67,9 +67,10 @@ export function SyncBanner() {
   const s = useSyncState();
   const retryIn = useSecondsUntil(s.retryAt);
   const notes = [...s.pending].filter((k) => k.startsWith("notes:")).length;
-  const others = s.pending.size - notes;
+  const links = [...s.pending].filter((k) => k.startsWith("links:")).length;
+  const others = s.pending.size - notes - links;
   const look = lookFor(s, s.pending.size > 0 || s.pendingLog > 0, retryIn);
-  const parts = [notes && `${notes} note${notes === 1 ? "" : "s"}`, others && `${others} folder/template change${others === 1 ? "" : "s"}`, s.pendingLog && `${s.pendingLog} error log entr${s.pendingLog === 1 ? "y" : "ies"}`].filter(Boolean);
+  const parts = [notes && `${notes} note${notes === 1 ? "" : "s"}`, links && `${links} link${links === 1 ? "" : "s"}`, others && `${others} folder/template change${others === 1 ? "" : "s"}`, s.pendingLog && `${s.pendingLog} error log entr${s.pendingLog === 1 ? "y" : "ies"}`].filter(Boolean);
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-sm ring-1 ${TONE[look.tone]}`}>
       <span className="flex items-center gap-2 font-medium">

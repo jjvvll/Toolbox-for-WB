@@ -120,6 +120,8 @@ const HOLDERS: Record<SectionKind, { selector: string; wrapper: string }> = {
   profile: { selector: ".profile__actions", wrapper: "profile__actions" },
   text: { selector: ".content-block__actions", wrapper: "content-block__actions" },
   media: { selector: ".content-block__actions", wrapper: "content-block__actions" },
+  video: { selector: ".content-block__actions", wrapper: "content-block__actions" },
+  mixed: { selector: ".content-block__actions", wrapper: "content-block__actions" },
 };
 
 export const hasColors = (set: ButtonColorSet) =>

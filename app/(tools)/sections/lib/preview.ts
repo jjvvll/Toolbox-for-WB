@@ -4,10 +4,11 @@
 import { ROOT_DEFAULTS, rootEntries } from "../../color-palette/lib/color";
 import { DEFAULT_FONT, cssFamily, googleFontsUrl, pairFor, type FontChoice } from "../../color-palette/lib/fonts";
 import { parseSavedRoot } from "../../color-palette/lib/saved-root";
+import { THUMBNAIL } from "./shared";
 import { familyOf, type SiteTemplate, type TemplateFamily } from "./template";
 
-/** Headings, profiles, and the two kinds of content section: text only, and text with images. */
-export type SectionKind = "opening" | "profile" | "text" | "media";
+/** Headings, profiles, and the content sections: text only, with images, with video, and with both. */
+export type SectionKind = "opening" | "profile" | "text" | "media" | "video" | "mixed";
 
 export type PreviewTheme = {
   /** CSS variables for :root, colors first. */
@@ -148,8 +149,8 @@ const VISIONARY_OPENING = (html: string) =>
   `</div></div></div>`;
 
 const HOSTS: Record<TemplateFamily, Record<SectionKind, (html: string) => string>> = {
-  producer: { opening: PRODUCER_OPENING, profile: boxedText, text: boxedText, media: boxedText },
-  visionary: { opening: VISIONARY_OPENING, profile: fullBleed, text: fullBleed, media: fullBleed },
+  producer: { opening: PRODUCER_OPENING, profile: boxedText, text: boxedText, media: boxedText, video: boxedText, mixed: boxedText },
+  visionary: { opening: VISIONARY_OPENING, profile: fullBleed, text: fullBleed, media: fullBleed, video: fullBleed, mixed: fullBleed },
 };
 
 const OPENING_STYLES: Record<TemplateFamily, string> = {
@@ -191,16 +192,40 @@ function placeholderImage(width: number, height: number, label: string): string 
   return svgUrl(`${backdrop}${figures}</svg>`);
 }
 
-const PLACEHOLDER_URL = /https:\/\/placehold\.co\/(\d+)x(\d+)[^"\s]*?\?text=([^"&\s]*)/g;
+/**
+ * Stills that stand in for a video embed: a dark frame, under the design's own play
+ * button, or labeled when the video plays by itself. Square and cropped to the frame, so
+ * the label stays centered in wide and tall frames.
+ */
+const STILL = (label: string) =>
+  svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">` +
+      `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4550"/><stop offset="1" stop-color="#1c2228"/></linearGradient></defs>` +
+      `<rect width="1000" height="1000" fill="url(#g)"/>${label}</svg>`,
+  );
+const VIDEO_STILL = STILL("");
+const AUTOPLAY_STILL = STILL(
+  `<text x="500" y="500" fill="#fff" fill-opacity=".8" font-family="sans-serif" font-size="40" letter-spacing="6" text-anchor="middle" dominant-baseline="central">AUTOPLAYS MUTED</text>`,
+);
+const VIDEO_IFRAME = /<iframe class="content-block__embed"[^>]*>[^<]*<\/iframe>/g;
+
+const PLACEHOLDER_URL =/https:\/\/placehold\.co\/(\d+)x(\d+)[^"\s]*?\?text=([^"&\s]*)/g;
 
 /** A complete document for the preview iframe. */
 export function buildPreviewDoc(kind: SectionKind, html: string, css: string, theme: PreviewTheme, template: SiteTemplate): string {
   const root = Object.entries(theme.vars)
     .map(([name, value]) => `${name}:${value};`)
     .join("");
-  const body = html.replace(PLACEHOLDER_URL, (_, width: string, height: string, label: string) =>
-    placeholderImage(Number(width), Number(height), label),
-  );
+  const body = html
+    .replace(PLACEHOLDER_URL, (_, width: string, height: string, label: string) =>
+      placeholderImage(Number(width), Number(height), label),
+    )
+    .replace(VIDEO_IFRAME, (embed) =>
+      // A play button design keeps its own button page, over a stand-in thumbnail and going nowhere.
+      embed.includes("srcdoc=")
+        ? embed.replaceAll(THUMBNAIL, VIDEO_STILL).replace(/ href='[^']*'/, "")
+        : `<img class="content-block__embed" src="${embed.includes("autoplay=1") ? AUTOPLAY_STILL : VIDEO_STILL}" alt="">`,
+    );
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
     // The sandbox blocks new windows, so links in a preview go nowhere instead of replacing it.

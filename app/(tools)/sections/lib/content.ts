@@ -6,6 +6,7 @@ import * as P from "./profiles";
 import {
   ACCENT,
   CARD,
+  DARK_BG,
   HEADING_FONT,
   LIGHT,
   LIGHT_BG,
@@ -15,6 +16,7 @@ import {
   formatCss,
   shade,
   wrap,
+  type Orientation,
   type Snippet,
 } from "./shared";
 
@@ -51,6 +53,16 @@ const figure = (size = "1200x700", modifier = "") =>
     image(size),
     `<figcaption class="content-block__caption">Image caption goes here</figcaption>`,
   );
+
+/**
+ * A video embed: 16:9 for `wide` (horizontal) videos, 9:16 for `tall` (vertical) ones.
+ * The frame keeps the shape, so the YouTube iframe can be swapped for a Vimeo one or
+ * a <video> tag with the same class. The text inside never shows; it is there because the
+ * site builder drops empty tags.
+ */
+export const VIDEO_EMBED = `<iframe class="content-block__embed" src="https://www.youtube.com/embed/VIDEO_ID" title="Describe the video here" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy">Watch the video</iframe>`;
+const video = (shape: "wide" | "tall", modifier = "") =>
+  box(`content-block__video content-block__video--${shape}${modifier}`, VIDEO_EMBED);
 
 // Long layouts need many paragraphs; these take turns so neighbors differ.
 const COPY = [
@@ -131,6 +143,8 @@ type Layout = {
   filled?: boolean;
   /** A part of the layout stays in view while the rest scrolls past it. */
   sticky?: boolean;
+  /** Video layouts: made for horizontal or vertical video. */
+  orientation?: Orientation;
   html: string;
   /** Layout rules, then the rules for smaller screens. */
   css: (colors: Colors) => string;
@@ -155,7 +169,12 @@ function build(layout: Layout, lookId: P.Look): Snippet {
     `.content-block { width: 100vw; margin-left: calc(50% - 50vw); padding: ${layout.pad ?? look.pad}; background: ${layout.bg ?? bg}; color: ${ink}; text-align: left; white-space: normal${layout.wrapper ? `; ${layout.wrapper}` : ""} }`,
     has("image") && `.content-block__image { display: block; width: 100%; height: auto; object-fit: cover }`,
     has("figure") && `.content-block__figure { margin: 0 }`,
-    has("caption") && `.content-block__caption { margin-top: 12px; color: ${ink}; font-size: 13px; line-height: 1.5; opacity: 0.7 }`,
+    has("video") &&
+      `.content-block__video { position: relative; overflow: hidden; background: ${DARK_BG}${round} }
+       .content-block__video--wide { aspect-ratio: 16 / 9 }
+       .content-block__video--tall { aspect-ratio: 9 / 16 }
+       .content-block__embed { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; object-fit: cover }`,
+    has("caption") &&`.content-block__caption { margin-top: 12px; color: ${ink}; font-size: 13px; line-height: 1.5; opacity: 0.7 }`,
     has("pretitle") && `.content-block__pretitle { ${look.pretitle({ ink, line, mark })} }`,
     has("title") && `.content-block__title { margin: 0 0 ${look.titleGap}; color: ${ink}; ${look.title} }`,
     has("subtitle") && `.content-block__subtitle { margin: 0 0 10px; color: ${ink}; ${extra.subtitle} }`,
@@ -179,6 +198,7 @@ function build(layout: Layout, lookId: P.Look): Snippet {
     html,
     css: formatCss(rules.filter(Boolean).join("\n")),
     length: layout.long ? "long" : "short",
+    orientation: layout.orientation,
     extraButton: has("btn")
       ? P.secondButton(
           "content-block",
@@ -841,10 +861,593 @@ const IMAGE_LAYOUTS: Layout[] = [
   },
 ];
 
-/** The text-only and text-with-image layouts, in one style set's look. */
-export function contentSections(look: P.Look): { text: Snippet[]; media: Snippet[] } {
+// ---------- Text and video ----------
+
+/** A vertical video column beside the text, at phone width; stacks on tablets. */
+const REEL_BESIDE = (textFirst: boolean) => ({
+  css: () => `.content-block__inner { display: grid; grid-template-columns: ${textFirst ? "minmax(0, 1fr) minmax(0, 360px)" : "minmax(0, 360px) minmax(0, 1fr)"}; align-items: center; gap: 80px; max-width: 1040px; margin-inline: auto }`,
+  responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { order: -1; width: 100%; max-width: 360px; margin-inline: auto } }`,
+});
+/** The check-marked list from the checklist layout. */
+const CHECKS = (ink: string, line: string, mark: string) => `.content-block__points { margin: 24px 0 0; padding: 0; color: ${ink}; list-style: none }
+  .content-block__points li { position: relative; margin: 0; padding: 12px 0 12px 36px; border-bottom: 1px solid ${line}; line-height: 1.5 }
+  .content-block__points li:first-child { border-top: 1px solid ${line} }
+  .content-block__points li::before { content: ""; position: absolute; left: 6px; top: 15px; width: 7px; height: 13px; border: solid ${mark}; border-width: 0 2px 2px 0; transform: rotate(45deg) }`;
+
+// Designs with a list of videos: the Videos choice (lib/videos.ts) repeats or removes
+// the list's items, so their CSS lays out any count from one to six.
+const videos = part("videos");
+const clip = part("clip");
+const VIDEO_TITLE = `<h3 class="content-block__subtitle">Video Title Goes Here</h3>`;
+/**
+ * Horizontal videos in rows of three, centered, so a short last row sits in the middle.
+ * One video goes wide; two, or four, go in pairs.
+ */
+const VIDEO_GRID = `.content-block__videos { display: flex; flex-wrap: wrap; justify-content: center; gap: 48px 32px }
+  .content-block__clip { flex: 0 1 calc((100% - 64px) / 3); min-width: 0 }
+  .content-block__clip:only-child { flex-basis: 860px }
+  .content-block__clip:first-child:nth-last-child(2), .content-block__clip:first-child:nth-last-child(2) ~ .content-block__clip, .content-block__clip:first-child:nth-last-child(4), .content-block__clip:first-child:nth-last-child(4) ~ .content-block__clip { flex-basis: calc((100% - 32px) / 2) }
+  .content-block__clip .content-block__video { margin-bottom: 20px }`;
+const VIDEO_GRID_SMALL = `@media (max-width: 992px) { .content-block__videos { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px } .content-block__clip:only-child { grid-column: 1 / -1 } }
+  @media (max-width: 768px) { .content-block__videos { grid-template-columns: 1fr; gap: 36px } }`;
+/**
+ * Vertical videos in rows of `perRow`, each with room for a title under it. Extra videos
+ * wrap onto new rows below, centered, so nothing ever scrolls sideways. One or two videos
+ * share the row in halves; on phones the videos go two to a row.
+ */
+const REEL_WALL = (perRow: number, gap: number) => `.content-block__videos { display: flex; flex-wrap: wrap; justify-content: center; gap: 36px ${gap}px }
+  .content-block__clip { flex: 0 1 calc((100% - ${(perRow - 1) * gap}px) / ${perRow}); min-width: 0 }
+  .content-block__clip .content-block__video { margin-bottom: 14px }
+  .content-block__clip .content-block__subtitle { margin: 0; font-size: 16px }`;
+const REEL_WALL_HALVES = (gap: number) => `.content-block__clip:only-child, .content-block__clip:first-child:nth-last-child(2), .content-block__clip:first-child:nth-last-child(2) ~ .content-block__clip { flex-basis: calc((100% - ${gap}px) / 2) }`;
+const REEL_WALL_PHONES = `@media (max-width: 768px) { .content-block__videos { gap: 28px 12px } .content-block__videos .content-block__clip { flex-basis: calc((100% - 12px) / 2) } .content-block__videos .content-block__clip:only-child { flex-basis: 100%; max-width: 360px } }`;
+
+const VIDEO_LAYOUTS: Layout[] = [
+  // Horizontal video.
+
+  {
+    id: "video-left",
+    name: "Video left, text right",
+    orientation: "horizontal",
+    tone: "light",
+    html: root("video-left", inner(media(video("wide")), body(PRE, HEAD, TEXT, MORE, ACT))),
+    css: () => HALVES.css,
+    responsive: HALVES.responsive,
+  },
+
+  {
+    id: "video-right",
+    name: "Video right, text left",
+    orientation: "horizontal",
+    tone: "dark",
+    filled: true,
+    html: root("video-right", inner(media(video("wide")), body(PRE, HEAD, TEXT, MORE, ACT))),
+    css: () => `${HALVES.css}
+      .content-block__media { order: 2 }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { order: 0 } }`,
+  },
+
+  {
+    id: "video-under-heading",
+    name: "Wide video under a centered headline",
+    orientation: "horizontal",
+    tone: "light",
+    html: root("video-under-heading", inner(header(PRE, HEAD, TEXT), video("wide"), ACT)),
+    css: () => `${INNER("1100px")}
+      .content-block__header { max-width: 760px; margin: 0 auto 48px; text-align: center }
+      .content-block__actions { margin-top: 40px; text-align: center }`,
+    responsive: `@media (max-width: 768px) { .content-block__header { margin-bottom: 32px } .content-block__actions { margin-top: 32px } }`,
+  },
+
+  {
+    id: "video-feature",
+    name: "Large video with text in two columns below",
+    orientation: "horizontal",
+    tone: "dark",
+    filled: true,
+    html: root("video-feature", inner(video("wide"), part("row")(header(PRE, HEAD), body(TEXT, MORE, ACT)))),
+    css: () => `${INNER()}
+      .content-block__video { margin-bottom: 56px }
+      .content-block__row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 72px }
+      .content-block__title { margin: 0 }`,
+    responsive: `@media (max-width: 992px) { .content-block__video { margin-bottom: 40px } .content-block__row { grid-template-columns: 1fr; gap: 24px } }`,
+  },
+
+  {
+    id: "video-card",
+    name: "Text card overlapping the video",
+    orientation: "horizontal",
+    tone: "card",
+    bg: LIGHT_BG,
+    html: root("video-card", inner(media(video("wide")), part("card")(PRE, HEAD, TEXT, ACT))),
+    css: ({ round }) => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; max-width: 1200px; margin-inline: auto }
+      .content-block__card { position: relative; z-index: 1; margin-left: -120px; padding: 56px 48px; background: ${CARD}; box-shadow: 0 24px 60px ${shade(0.2)}${round} }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr } .content-block__card { margin: -48px 20px 0; padding: 40px 28px } }`,
+  },
+
+  {
+    id: "video-points",
+    name: "Video beside text with key points",
+    orientation: "horizontal",
+    tone: "light",
+    filled: true,
+    html: root("video-points", inner(body(PRE, HEAD, TEXT, POINTS, ACT), media(video("wide")))),
+    css: ({ ink, line, mark }) => `${HALVES.css}
+      ${CHECKS(ink, line, mark)}
+      .content-block__points + .content-block__actions { margin-top: 32px }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { order: -1 } }`,
+  },
+
+  // Vertical video.
+
+  {
+    id: "reel-left",
+    name: "Vertical video left, text right",
+    orientation: "vertical",
+    tone: "light",
+    html: root("reel-left", inner(media(video("tall")), body(PRE, HEAD, TEXT, MORE, ACT))),
+    ...REEL_BESIDE(false),
+  },
+
+  {
+    id: "reel-right",
+    name: "Vertical video right, text left",
+    orientation: "vertical",
+    tone: "dark",
+    filled: true,
+    html: root("reel-right", inner(body(PRE, HEAD, TEXT, MORE, ACT), media(video("tall")))),
+    ...REEL_BESIDE(true),
+  },
+
+  {
+    id: "reel-row",
+    name: "Vertical videos in a row under a headline",
+    orientation: "vertical",
+    tone: "light",
+    html: root(
+      "reel-row",
+      inner(
+        header(PRE, HEAD, TEXT),
+        videos(clip(video("tall"), VIDEO_TITLE), clip(video("tall"), VIDEO_TITLE), clip(video("tall"), VIDEO_TITLE)),
+        ACT,
+      ),
+    ),
+    // Up to four share a row; five or six make rows of three.
+    css: () => `${INNER()}
+      .content-block__header { max-width: 760px; margin: 0 auto 48px; text-align: center }
+      ${REEL_WALL(4, 24)}
+      .content-block__actions { margin-top: 48px; text-align: center }`,
+    responsive: `@media (min-width: 769px) { .content-block__videos:has(> :nth-child(5)) { max-width: 900px; margin-inline: auto } .content-block__videos:has(> :nth-child(5)) .content-block__clip { flex-basis: calc((100% - 48px) / 3) } }
+      @media (max-width: 768px) { .content-block__header { margin-bottom: 32px } .content-block__actions { margin-top: 36px } }
+      ${REEL_WALL_PHONES}`,
+  },
+
+  {
+    id: "reel-phone",
+    name: "Vertical video in a phone frame beside text",
+    orientation: "vertical",
+    tone: "light",
+    filled: true,
+    html: root("reel-phone", inner(body(PRE, HEAD, TEXT, MORE, ACT), part("phone")(video("tall")))),
+    css: () => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center; gap: 96px; max-width: 1040px; margin-inline: auto }
+      .content-block__phone { padding: 12px; border-radius: 44px; background: ${DARK_BG}; box-shadow: 0 30px 70px ${shade(0.3)} }
+      .content-block__phone .content-block__video { border-radius: 32px }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 48px } .content-block__phone { order: -1; width: 100%; max-width: 320px; margin-inline: auto } }`,
+  },
+
+  {
+    id: "reel-between",
+    name: "Text either side of a vertical video",
+    orientation: "vertical",
+    tone: "dark",
+    html: root(
+      "reel-between",
+      inner(body(PRE, HEAD, TEXT), media(video("tall")), part("aside")(SUB, SHORT, SUB, SHORT, ACT)),
+    ),
+    css: ({ line }) => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px) minmax(0, 1fr); align-items: center; gap: 56px; max-width: 1200px; margin-inline: auto }
+      .content-block__aside .content-block__text { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid ${line} }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { width: 100%; max-width: 360px; margin-inline: auto } }`,
+  },
+
+  {
+    id: "reel-sticky",
+    name: "Vertical video stays in view beside long text",
+    orientation: "vertical",
+    tone: "light",
+    sticky: true,
+    html: root(
+      "reel-sticky",
+      inner(body(PRE, HEAD, ...paras(2), SUB, ...paras(2, 2), SUB, ...paras(2, 4), ACT), media(video("tall"))),
+    ),
+    css: () => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); align-items: start; gap: 80px; max-width: 1100px; margin-inline: auto }
+      .content-block__media { position: sticky; top: 96px }
+      ${SUB_SPACED}`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { position: static; order: -1; width: 100%; max-width: 360px; margin-inline: auto } }`,
+  },
+
+  // Several videos: pick how many with the Videos choice.
+
+  {
+    id: "videos-grid",
+    name: "Grid of videos with titles",
+    orientation: "horizontal",
+    tone: "light",
+    html: root(
+      "videos-grid",
+      inner(
+        header(PRE, HEAD, TEXT),
+        videos(clip(video("wide"), VIDEO_TITLE, SHORT), clip(video("wide"), VIDEO_TITLE, SHORT), clip(video("wide"), VIDEO_TITLE, SHORT)),
+        ACT,
+      ),
+    ),
+    css: () => `${INNER()}
+      .content-block__header { max-width: 760px; margin: 0 auto 56px; text-align: center }
+      ${VIDEO_GRID}
+      .content-block__actions { margin-top: 48px; text-align: center }`,
+    responsive: `${VIDEO_GRID_SMALL}
+      @media (max-width: 768px) { .content-block__header { margin-bottom: 36px } .content-block__actions { margin-top: 36px } }`,
+  },
+
+  {
+    id: "videos-playlist",
+    name: "Featured video with more listed beside it",
+    orientation: "horizontal",
+    tone: "dark",
+    html: root(
+      "videos-playlist",
+      inner(
+        header(PRE, HEAD),
+        part("stage")(
+          part("feature")(video("wide"), VIDEO_TITLE, SHORT),
+          videos(clip(video("wide"), VIDEO_TITLE), clip(video("wide"), VIDEO_TITLE), clip(video("wide"), VIDEO_TITLE)),
+        ),
+      ),
+    ),
+    css: ({ line }) => `${INNER()}
+      .content-block__header { max-width: 760px; margin-bottom: 48px }
+      .content-block__title { margin: 0 }
+      .content-block__stage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 40px }
+      .content-block__feature .content-block__video { margin-bottom: 24px }
+      .content-block__videos { display: grid; gap: 20px }
+      .content-block__clip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid ${line} }
+      .content-block__clip:last-child { padding-bottom: 0; border-bottom: 0 }
+      .content-block__clip .content-block__subtitle { margin: 0; font-size: 16px }`,
+    responsive: `@media (max-width: 992px) { .content-block__stage { grid-template-columns: 1fr } .content-block__videos { grid-template-columns: 1fr 1fr; gap: 28px 20px } .content-block__clip { display: block; padding: 0; border: 0 } .content-block__clip .content-block__video { margin-bottom: 12px } }
+      @media (max-width: 768px) { .content-block__header { margin-bottom: 32px } .content-block__videos { grid-template-columns: 1fr } }`,
+  },
+
+  {
+    id: "videos-rows",
+    name: "A row of text for each video",
+    orientation: "horizontal",
+    tone: "light",
+    filled: true,
+    html: root(
+      "videos-rows",
+      inner(
+        header(PRE, HEAD),
+        videos(
+          clip(video("wide"), body(VIDEO_TITLE, SHORT)),
+          clip(video("wide"), body(VIDEO_TITLE, SHORT)),
+          clip(video("wide"), body(VIDEO_TITLE, SHORT)),
+        ),
+        ACT,
+      ),
+    ),
+    css: () => `${INNER("1100px")}
+      ${HEADER_CENTERED}
+      .content-block__videos { display: grid; gap: 64px }
+      .content-block__clip { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 56px }
+      .content-block__clip:nth-child(even) .content-block__video { order: 2 }
+      .content-block__actions { margin-top: 56px; text-align: center }`,
+    responsive: `@media (max-width: 992px) { .content-block__videos { gap: 48px } .content-block__clip { grid-template-columns: 1fr; gap: 24px } .content-block__clip:nth-child(even) .content-block__video { order: 0 } }
+      @media (max-width: 768px) { .content-block__header { margin-bottom: 36px } .content-block__actions { margin-top: 40px } }`,
+  },
+
+  {
+    id: "videos-beside-text",
+    name: "Text stays in view beside a grid of videos",
+    orientation: "horizontal",
+    tone: "dark",
+    filled: true,
+    sticky: true,
+    html: root(
+      "videos-beside-text",
+      inner(
+        header(PRE, HEAD, TEXT, MORE, ACT),
+        videos(
+          clip(video("wide"), VIDEO_TITLE),
+          clip(video("wide"), VIDEO_TITLE),
+          clip(video("wide"), VIDEO_TITLE),
+          clip(video("wide"), VIDEO_TITLE),
+        ),
+      ),
+    ),
+    // An odd last video spans both columns, so the grid never ends on a gap.
+    css: () => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: start; gap: 72px; max-width: 1200px; margin-inline: auto }
+      .content-block__header { position: sticky; top: 96px }
+      .content-block__videos { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 24px }
+      .content-block__clip:last-child:nth-child(odd) { grid-column: 1 / -1 }
+      .content-block__clip .content-block__video { margin-bottom: 14px }
+      .content-block__clip .content-block__subtitle { margin: 0; font-size: 17px }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__header { position: static } }
+      @media (max-width: 768px) { .content-block__videos { grid-template-columns: 1fr } }`,
+  },
+
+  {
+    id: "reels-wall",
+    name: "Vertical videos with titles and text, four to a row",
+    orientation: "vertical",
+    tone: "dark",
+    html: root(
+      "reels-wall",
+      inner(
+        part("top")(header(PRE, HEAD), body(TEXT, ACT)),
+        videos(
+          clip(video("tall"), VIDEO_TITLE, SHORT),
+          clip(video("tall"), VIDEO_TITLE, SHORT),
+          clip(video("tall"), VIDEO_TITLE, SHORT),
+          clip(video("tall"), VIDEO_TITLE, SHORT),
+        ),
+      ),
+    ),
+    css: () => `${INNER()}
+      .content-block__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 72px; margin-bottom: 48px }
+      .content-block__title { margin: 0 }
+      ${REEL_WALL(4, 24)}
+      .content-block__clip .content-block__subtitle { margin-bottom: 6px }
+      .content-block__clip .content-block__text { font-size: 14px }`,
+    responsive: `@media (max-width: 992px) { .content-block__videos .content-block__clip { flex-basis: calc((100% - 48px) / 3) } }
+      @media (max-width: 768px) { .content-block__top { grid-template-columns: 1fr; gap: 16px; margin-bottom: 32px } }
+      ${REEL_WALL_PHONES}`,
+  },
+
+  {
+    id: "reels-beside-text",
+    name: "Text stays in view beside vertical videos",
+    orientation: "vertical",
+    tone: "light",
+    filled: true,
+    sticky: true,
+    html: root(
+      "reels-beside-text",
+      inner(
+        body(PRE, HEAD, TEXT, MORE, ACT),
+        videos(clip(video("tall"), VIDEO_TITLE), clip(video("tall"), VIDEO_TITLE), clip(video("tall"), VIDEO_TITLE)),
+      ),
+    ),
+    // Three to a row beside the text; more videos start a new row below.
+    css: () => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: start; gap: 64px; max-width: 1200px; margin-inline: auto }
+      .content-block__body { position: sticky; top: 96px }
+      ${REEL_WALL(3, 16)}
+      ${REEL_WALL_HALVES(16)}`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__body { position: static } }
+      ${REEL_WALL_PHONES}`,
+  },
+];
+
+// ---------- Text, image and video ----------
+
+const MIXED_LAYOUTS: Layout[] = [
+  // Horizontal video.
+
+  {
+    id: "mix-pair",
+    name: "Video and image side by side under the text",
+    orientation: "horizontal",
+    tone: "light",
+    html: root("mix-pair", inner(header(PRE, HEAD, TEXT), part("pair")(video("wide"), image("1600x900")), ACT)),
+    css: ({ round }) => `${INNER()}
+      .content-block__header { max-width: 760px; margin: 0 auto 48px; text-align: center }
+      .content-block__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+      .content-block__image { aspect-ratio: 16 / 9${round} }
+      .content-block__actions { margin-top: 40px; text-align: center }`,
+    responsive: `@media (max-width: 768px) { .content-block__header { margin-bottom: 32px } .content-block__pair { grid-template-columns: 1fr; gap: 16px } .content-block__actions { margin-top: 32px } }`,
+  },
+
+  {
+    id: "mix-rows",
+    name: "An image row, then a video row",
+    orientation: "horizontal",
+    tone: "dark",
+    html: root(
+      "mix-rows",
+      inner(
+        part("row")(media(image()), body(PRE, HEAD, TEXT, ACT)),
+        part("row")(media(video("wide")), body(HEAD, TEXT, ACT)),
+      ),
+    ),
+    css: ({ round }) => `${INNER()}
+      .content-block__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 72px }
+      .content-block__row + .content-block__row { margin-top: 80px }
+      .content-block__row:nth-child(even) .content-block__media { order: 2 }
+      .content-block__image { aspect-ratio: 16 / 9${round} }
+      .content-block__title { font-size: 36px }`,
+    responsive: `@media (max-width: 992px) { .content-block__row { grid-template-columns: 1fr; gap: 32px } .content-block__row + .content-block__row { margin-top: 56px } .content-block__row:nth-child(even) .content-block__media { order: 0 } }`,
+  },
+
+  {
+    id: "mix-inset",
+    name: "Video overlapping an image beside the text",
+    orientation: "horizontal",
+    tone: "light",
+    filled: true,
+    html: root(
+      "mix-inset",
+      inner(body(PRE, HEAD, TEXT, MORE, ACT), media(image("900x1100"), video("wide", " content-block__video--inset"))),
+    ),
+    css: ({ round }) => `${HALVES.css}
+      .content-block__media { position: relative; padding-bottom: 72px }
+      .content-block__image { width: 80%; aspect-ratio: 4 / 5${round} }
+      .content-block__video--inset { position: absolute; right: 0; bottom: 0; width: 64%; border: 8px solid ${LIGHT_BG}; box-shadow: 0 20px 50px ${shade(0.2)} }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { width: 100%; max-width: 560px; margin-inline: auto } }`,
+  },
+
+  {
+    id: "mix-feature",
+    name: "Wide video above the text and two images",
+    orientation: "horizontal",
+    tone: "light",
+    html: root(
+      "mix-feature",
+      inner(video("wide"), part("row")(body(PRE, HEAD, TEXT, ACT), part("pair")(image("800x600"), image("800x600")))),
+    ),
+    css: ({ round }) => `${INNER()}
+      .content-block__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px; margin-top: 56px }
+      .content-block__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+      .content-block__image { aspect-ratio: 4 / 3${round} }`,
+    responsive: `@media (max-width: 992px) { .content-block__row { grid-template-columns: 1fr; gap: 32px; margin-top: 40px } }
+      @media (max-width: 768px) { .content-block__pair { gap: 12px } }`,
+  },
+
+  {
+    id: "mix-article",
+    name: "Article with a lead video and an image",
+    long: true,
+    orientation: "horizontal",
+    tone: "light",
+    filled: true,
+    html: root("mix-article", inner(PRE, HEAD, LEAD, video("wide"), ...paras(2), figure(), ...paras(2, 2), ACT)),
+    css: ({ round }) => `${INNER("780px")}
+      .content-block__video { margin: 12px 0 36px }
+      .content-block__figure { margin: 36px 0 }
+      .content-block__image { aspect-ratio: 12 / 7${round} }`,
+  },
+
+  // Vertical video.
+
+  {
+    id: "mix-reel-pair",
+    name: "Image and vertical video beside the text",
+    orientation: "vertical",
+    tone: "light",
+    html: root("mix-reel-pair", inner(body(PRE, HEAD, TEXT, MORE, ACT), media(image("900x1200"), video("tall")))),
+    css: ({ round }) => `${HALVES.css}
+      .content-block__media { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 16px }
+      .content-block__image { aspect-ratio: 3 / 4${round} }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { width: 100%; max-width: 560px; margin-inline: auto } }`,
+  },
+
+  {
+    id: "mix-reel-inset",
+    name: "Vertical video over the corner of a wide image",
+    orientation: "vertical",
+    tone: "light",
+    filled: true,
+    html: root(
+      "mix-reel-inset",
+      inner(media(image("1400x1050"), video("tall", " content-block__video--inset")), body(PRE, HEAD, TEXT, MORE, ACT)),
+    ),
+    css: ({ round }) => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 72px; max-width: 1200px; margin-inline: auto }
+      .content-block__media { position: relative; padding-bottom: 14% }
+      .content-block__image { width: 80%; aspect-ratio: 4 / 3${round} }
+      .content-block__video--inset { position: absolute; right: 0; bottom: 0; width: 32%; border: 6px solid ${LIGHT_BG}; box-shadow: 0 20px 50px ${shade(0.25)} }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { width: 100%; max-width: 640px; margin-inline: auto } }`,
+  },
+
+  {
+    id: "mix-reel-gallery",
+    name: "Row of images and vertical videos",
+    orientation: "vertical",
+    tone: "dark",
+    html: root(
+      "mix-reel-gallery",
+      inner(
+        header(PRE, HEAD, TEXT),
+        part("gallery")(image("900x1600"), video("tall"), image("900x1600"), video("tall")),
+        ACT,
+      ),
+    ),
+    css: ({ round }) => `${INNER()}
+      .content-block__header { max-width: 760px; margin: 0 auto 48px; text-align: center }
+      .content-block__gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+      .content-block__image { aspect-ratio: 9 / 16${round} }
+      .content-block__actions { margin-top: 40px; text-align: center }`,
+    responsive: `@media (max-width: 768px) { .content-block__header { margin-bottom: 32px } .content-block__gallery { grid-template-columns: 1fr 1fr; gap: 12px } .content-block__actions { margin-top: 32px } }`,
+  },
+
+  {
+    id: "mix-reel-column",
+    name: "Long text beside a vertical video and an image",
+    long: true,
+    orientation: "vertical",
+    tone: "light",
+    html: root(
+      "mix-reel-column",
+      inner(
+        body(PRE, HEAD, ...paras(2), SUB, ...paras(2, 2), SUB, ...paras(2, 4), ACT),
+        media(video("tall"), image("900x1100")),
+      ),
+    ),
+    css: ({ round }) => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: start; gap: 80px; max-width: 1100px; margin-inline: auto }
+      .content-block__media { display: grid; gap: 20px }
+      .content-block__image { aspect-ratio: 4 / 5${round} }
+      ${SUB_SPACED}`,
+    // On tablets and phones the video and image sit side by side above the text.
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { order: -1; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; width: 100%; max-width: 560px; margin-inline: auto } }`,
+  },
+
+  // Several videos: pick how many with the Videos choice.
+
+  {
+    id: "mix-videos",
+    name: "Image and text above a grid of videos",
+    orientation: "horizontal",
+    tone: "light",
+    html: root(
+      "mix-videos",
+      inner(
+        part("top")(media(image()), body(PRE, HEAD, TEXT, ACT)),
+        videos(clip(video("wide"), VIDEO_TITLE), clip(video("wide"), VIDEO_TITLE), clip(video("wide"), VIDEO_TITLE)),
+      ),
+    ),
+    css: ({ round }) => `${INNER()}
+      .content-block__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 72px; margin-bottom: 72px }
+      .content-block__image { aspect-ratio: 4 / 3${round} }
+      ${VIDEO_GRID}
+      .content-block__clip .content-block__video { margin-bottom: 16px }
+      .content-block__clip .content-block__subtitle { margin: 0; font-size: 18px }`,
+    responsive: `@media (max-width: 992px) { .content-block__top { grid-template-columns: 1fr; gap: 40px; margin-bottom: 56px } }
+      ${VIDEO_GRID_SMALL}`,
+  },
+
+  {
+    id: "mix-reels",
+    name: "Image beside text and vertical videos with titles",
+    orientation: "vertical",
+    tone: "dark",
+    html: root(
+      "mix-reels",
+      inner(
+        media(image("900x1100")),
+        body(
+          PRE,
+          HEAD,
+          TEXT,
+          videos(clip(video("tall"), VIDEO_TITLE), clip(video("tall"), VIDEO_TITLE), clip(video("tall"), VIDEO_TITLE)),
+          ACT,
+        ),
+      ),
+    ),
+    // Three to a row under the text; more videos start a new row below.
+    css: ({ round }) => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 72px; max-width: 1200px; margin-inline: auto }
+      .content-block__image { aspect-ratio: 4 / 5${round} }
+      ${REEL_WALL(3, 12)}
+      ${REEL_WALL_HALVES(12)}
+      .content-block__videos { margin-top: 28px }
+      .content-block__clip .content-block__subtitle { font-size: 15px }
+      .content-block__videos + .content-block__actions { margin-top: 32px }`,
+    responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 40px } .content-block__media { width: 100%; max-width: 560px; margin-inline: auto } }
+      ${REEL_WALL_PHONES}`,
+  },
+];
+
+/** The content layouts, in one style set's look. */
+export function contentSections(look: P.Look): { text: Snippet[]; media: Snippet[]; video: Snippet[]; mixed: Snippet[] } {
   return {
     text: TEXT_LAYOUTS.map((layout) => build(layout, look)),
     media: IMAGE_LAYOUTS.map((layout) => build(layout, look)),
+    video: VIDEO_LAYOUTS.map((layout) => build(layout, look)),
+    mixed: MIXED_LAYOUTS.map((layout) => build(layout, look)),
   };
 }
