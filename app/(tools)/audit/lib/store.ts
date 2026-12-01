@@ -23,6 +23,7 @@ import {
   type Row,
   type StartPage,
 } from "./audit";
+import { defaultSocialReason, socialNetwork, UNCHECKABLE_SOCIAL } from "./social";
 import { collectCaseParts, type CasePart } from "./text-case";
 
 export type GroupKey = "Neighborhood" | "Agent";
@@ -31,7 +32,8 @@ export const GROUP_LABEL: Record<GroupKey, string> = { Neighborhood: "Neighborho
 
 export type Group = { on: boolean; rows: Row[]; status: string | null; stamp: string };
 
-export type LinkState = { state: "pending" | "ok" | "dead" | "warn"; code?: number; note?: string };
+/** `placeholder`: a template default social link (facebook.com …), not the client's own profile. */
+export type LinkState = { state: "pending" | "ok" | "dead" | "warn"; code?: number; note?: string; placeholder?: boolean };
 export type LinkJob = { done: number; total: number; started: number; lastAnswer: number; working: string[] };
 
 export type SpellLang = "en-US" | "en-GB" | "en-CA" | "en-AU";
@@ -345,6 +347,10 @@ export class AuditStore {
   private hostGates = new Map<string, { active: number; until: number }>();
 
   private async checkUrl(url: string): Promise<LinkState> {
+    // A default social link (facebook.com, instagram.com/username …) means the client's profile
+    // was never put in. It needs no request to tell.
+    const placeholder = defaultSocialReason(url);
+    if (placeholder) return { state: "dead", note: `${placeholder}: put in the client's profile`, placeholder: true };
     let check: LinkCheck;
     const host = new URL(url).host;
     const gate = this.hostGates.get(host) ?? { active: 0, until: 0 };
@@ -365,16 +371,19 @@ export class AuditStore {
     }
     if (check.error) return { state: "warn", code: 0, note: check.error === "timeout" ? "timed out" : check.error === "blocked" ? "not a public address" : "could not connect" };
     const c = check.status;
+    const network = socialNetwork(url);
+    if (check.notFound) return { state: "dead", code: 404, note: `${network ?? "the site"} says this profile doesn't exist` };
+    if (c < 400 && network && UNCHECKABLE_SOCIAL.has(network)) {
+      // These answer the same "OK" page (or a login page) whether the profile exists or not.
+      return { state: "warn", code: c, note: `${network} hides profiles from automatic checks; open it to confirm it's the client's` };
+    }
     if (c < 400) return { state: "ok", code: c };
     // Only a 404 is a dead link. Every other answer could be the site refusing an automatic
     // check (or a passing fault), so it is left for a person to confirm.
     if (c === 404) return { state: "dead", code: c, note: "not found" };
     if (c === 410) return { state: "warn", code: c, note: "the site says the page is gone; open it to confirm" };
     // Social networks refuse automated, logged-out requests even for pages that exist.
-    const site = new URL(check.url || url).hostname.replace(/^www\./, "");
-    if (/(^|\.)(linkedin|facebook|fb|instagram|twitter|x|tiktok|pinterest|youtube|threads)\.com$/.test(site)) {
-      return { state: "warn", code: c, note: `${site.split(".")[0]} blocks automatic checks; open it to confirm` };
-    }
+    if (network) return { state: "warn", code: c, note: `${network} blocks automatic checks; open it to confirm` };
     if (c >= 500 && c <= 599) return { state: "warn", code: c, note: "server error; open it to confirm" };
     if (c === 429) return { state: "warn", code: c, note: "the site kept saying too many requests; open it to confirm" };
     // 400, 401, 403, 429, 999 …: bot protection refuses automated requests even for pages that exist.

@@ -11,7 +11,7 @@ import { CompLabel, Code, Loader, useNow, ReportButton, ResultCard, Summary, Tag
 // ================= Dead links =================
 
 type Filter = "dead" | "problems" | "all";
-type Shown = { text: string; comp: Comp; path: string; href: string; ext?: boolean; state: LinkState["state"]; why: string; pages?: string[] };
+type Shown = { text: string; comp: Comp; path: string; href: string; ext?: boolean; state: LinkState["state"]; why: string; pages?: string[]; placeholder?: boolean };
 
 /** One page's links and buttons with their check results: page-specific ones, or only the site-wide ones. */
 function itemsFor(r: Row, status: Map<string, LinkState>, wantGlobal: boolean, includeOk: boolean) {
@@ -31,7 +31,7 @@ function itemsFor(r: Row, status: Map<string, LinkState>, wantGlobal: boolean, i
       continue;
     }
     checked++;
-    if (st.state !== "ok") items.push({ ...l, state: st.state, why: `${st.code ? `HTTP ${st.code} · ` : ""}${st.note ?? ""}` });
+    if (st.state !== "ok") items.push({ ...l, state: st.state, placeholder: st.placeholder, why: `${st.code ? `HTTP ${st.code} · ` : ""}${st.note ?? ""}` });
     else if (includeOk) items.push({ ...l, state: "ok", why: `HTTP ${st.code}` });
   }
   const rank = { dead: 0, warn: 1, pending: 2, ok: 3 };
@@ -56,6 +56,7 @@ function LinkLine({ d }: { d: Shown }) {
           </a>
         </>
       )}
+      {d.placeholder && <Tag className={`${badBadge} ml-1`}>default social link</Tag>}
       {d.ext && <Tag className={`${softBadge} ml-1`}>external</Tag>}
       <span className="ml-1 text-xs text-zinc-500">{d.why}</span>
       {d.pages && (
@@ -81,15 +82,16 @@ export function deadLinkCount(store: AuditStore, state: AuditState): number {
 export function DeadLinksView({ store, state, onJump }: { store: AuditStore; state: AuditState; onJump: (url: string) => void }) {
   const [filter, setFilter] = useState<Filter>("problems");
   const showAll = filter === "all";
-  // "404 only" hides the links left to check by hand.
+  // "404 + default social" hides the links left to check by hand.
   const keep = (d: Shown) => filter !== "dead" || d.state === "dead";
   const job = state.linkJob;
 
   const result = useMemo(() => {
     const status = state.linkStatus;
     const rows = store.allRows();
-    const line = (d: Shown) => `  - [${d.state === "dead" ? "404" : d.state === "warn" ? "CHECK BY HAND" : d.state.toUpperCase()}] ${compText(d.comp)}"${d.text}"${d.href ? ` → ${d.href}` : ""} — ${d.why}`;
+    const line = (d: Shown) => `  - [${d.placeholder ? "DEFAULT SOCIAL LINK" : d.state === "dead" ? "404" : d.state === "warn" ? "CHECK BY HAND" : d.state.toUpperCase()}] ${compText(d.comp)}"${d.text}"${d.href ? ` → ${d.href}` : ""} — ${d.why}`;
     let dead = 0;
+    let social = 0;
     let warn = 0;
     let checked = 0;
     let pending = 0;
@@ -115,7 +117,8 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
       else sc.checked++;
     });
     const sharedProblems = sharedItems.filter((d) => d.state === "dead" || d.state === "warn");
-    dead += sharedProblems.filter((d) => d.state === "dead").length;
+    dead += sharedProblems.filter((d) => d.state === "dead" && !d.placeholder).length;
+    social += sharedProblems.filter((d) => d.placeholder).length;
     warn += sharedProblems.filter((d) => d.state === "warn").length;
     checked += sc.checked;
     pending += sc.pending;
@@ -131,10 +134,11 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
         const items = d.items.filter(keep);
         const problems = items.filter((x) => x.state === "dead" || x.state === "warn");
         const pageDead = problems.filter((x) => x.state === "dead").length;
-        dead += pageDead;
+        dead += problems.filter((x) => x.state === "dead" && !x.placeholder).length;
+        social += problems.filter((x) => x.placeholder).length;
         warn += problems.filter((x) => x.state === "warn").length;
         if (!items.length) continue;
-        if (pageDead) pagesWithProblems++;
+        if (problems.some((x) => x.state === "dead" && !x.placeholder)) pagesWithProblems++;
         pages.push({ group, row: r, items, checked: d.checked, pending: d.pending, dead: pageDead });
         if (problems.length) report.push(`\n${r.label} (${r.url})`, ...problems.map(line));
       }
@@ -146,11 +150,12 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
       sharedDead: sharedProblems.filter((d) => d.state === "dead").length,
       pages,
       dead,
+      social,
       warn,
       checked,
       pending,
       pagesWithProblems,
-      report: report.length ? `Links — ${dead} dead (404), ${warn} to check by hand\n${report.join("\n")}` : "",
+      report: report.length ? `Links — ${dead} dead (404), ${social} default social links, ${warn} to check by hand\n${report.join("\n")}` : "",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keep only reads filter
   }, [store, state.linkStatus, state.rows, state.groups, showAll, filter]);
@@ -177,7 +182,7 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
           {job ? "Checking…" : unchecked ? "Check the rest" : "Re-check links"}
         </button>
         <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className={selectClass} aria-label="Which links to show">
-          <option value="dead">404 only</option>
+          <option value="dead">404 + default social</option>
           <option value="problems">404 + check by hand</option>
           <option value="all">All links</option>
         </select>
@@ -187,6 +192,8 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
       </div>
       <p className="text-xs text-zinc-500">
         Links are checked automatically after each audit (a HEAD request, then GET; each gives up after 15 seconds). Only a 404 counts as dead.
+        Social links left at a template default (facebook.com, instagram.com/username …) are flagged as “default social link”: the client&apos;s profile was never put in.
+        X, YouTube and Pinterest profiles are checked for real; Facebook, Instagram, LinkedIn and TikTok hide profiles from automatic checks, so those are “check by hand”.
         Every other answer (server errors, sites refusing automatic checks, timeouts) and empty or malformed links and buttons with no action are marked “check by hand”,
         since they can&apos;t be confirmed automatically.
       </p>
@@ -206,10 +213,16 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
       <Summary>
         {state.linksStopped && result.pending ? `Link check stopped: ${result.pending} not checked. Press Check the rest to finish it. · ` : ""}
         {job && result.pending ? `Checking… ${result.checked} done, ${result.pending} to go · ` : ""}
-        {result.dead || result.warn ? (
+        {result.dead || result.social || result.warn ? (
           <>
             <b>{result.dead}</b> dead (404) on {plural(result.pagesWithProblems, "page")}
             {result.sharedDead ? " + site-wide" : ""}
+            {result.social > 0 && (
+              <>
+                {" "}
+                · <b>{result.social}</b> default social {result.social === 1 ? "link" : "links"} (client profile not filled in)
+              </>
+            )}
             {filter !== "dead" && (
               <>
                 {" "}
@@ -260,13 +273,15 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
 }
 
 function CheckTags({ items, counts }: { items: Shown[]; counts: { checked: number; pending: number } }) {
-  const dead = items.filter((d) => d.state === "dead").length;
+  const dead = items.filter((d) => d.state === "dead" && !d.placeholder).length;
+  const social = items.filter((d) => d.placeholder).length;
   const warn = items.filter((d) => d.state === "warn").length;
   return (
     <>
       {dead > 0 && <Tag className={badBadge}>{dead} dead (404)</Tag>}
+      {social > 0 && <Tag className={badBadge}>{social} default social</Tag>}
       {warn > 0 && <Tag className={warnBadge}>{warn} to check by hand</Tag>}
-      <Tag className={dead || warn ? softBadge : okBadge}>
+      <Tag className={dead || social || warn ? softBadge : okBadge}>
         {counts.checked} checked{counts.pending ? ` · ${counts.pending} pending` : ""}
       </Tag>
     </>
