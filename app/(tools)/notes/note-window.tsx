@@ -14,6 +14,7 @@ import { db, deleteNoteWithConfirm, isOwnWrite, listFolders, onRecordsChanged, r
 import { useNoteSummary } from "./lib/note-index";
 import { closeNoteWindow, setMinimized, setWide, useNoteWindow } from "./lib/note-window";
 import { displayTitle } from "./lib/search";
+import { useActiveClient } from "@/lib/active-client";
 
 /**
  * Keeps the mouse wheel inside the floating note window: scrolling past the end of a field,
@@ -128,6 +129,8 @@ export default function NoteWindow() {
   const here = !win.path || win.path === pathname;
   // Title, folder, tags and date as they are now; changes only when this note does.
   const summary = useNoteSummary(win.id);
+  // A minimized note that is the open client is already shown by the client badge (bottom right).
+  const isClient = useActiveClient() === win.id;
 
   // A note deleted elsewhere closes the window when it leaves the index after being in it. (A
   // note created a moment ago can reach the index a few milliseconds after it opens, so not
@@ -157,7 +160,7 @@ export default function NoteWindow() {
     !win.minimized ? (
       // Keyed by note, so each note opens with its own fields, undo history and page.
       <OpenNote key={win.id} id={win.id} wide={win.wide} />
-    ) : summary ? (
+    ) : summary && !isClient ? (
       <button
         type="button"
         onClick={() => setMinimized(false)}

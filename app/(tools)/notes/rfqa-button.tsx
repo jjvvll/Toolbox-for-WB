@@ -11,7 +11,7 @@ export default function RfqaButton({
   compact = false,
 }: {
   /** Called when opened so the editor can hand over unsaved links too. */
-  getNote: () => Pick<Note, "links">;
+  getNote: () => Pick<Note, "id" | "links">;
   compact?: boolean;
 }) {
   const [shown, setShown] = useState(false);

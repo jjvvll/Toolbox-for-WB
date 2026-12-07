@@ -12,8 +12,9 @@ import {
   type TemplateId,
   type TextCase,
 } from "./color";
+import { CLIENT_DATA_BASES, dataKey } from "@/lib/active-client";
 
-export const PALETTE_STORAGE_KEY = "color-palette:v1";
+export const PALETTE_STORAGE_KEY = CLIENT_DATA_BASES.palette;
 
 type SavedRootFields = {
   palette?: { hex: string; active?: boolean }[];
@@ -59,3 +60,6 @@ export function savedRootColors(raw: string | null): string[] {
     return [];
   }
 }
+
+/** Where the open client's palette is saved (each client has its own; see lib/active-client). */
+export const paletteKey = (client?: string | null) => dataKey("palette", client);

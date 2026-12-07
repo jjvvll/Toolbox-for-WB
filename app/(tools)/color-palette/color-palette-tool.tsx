@@ -43,7 +43,10 @@ import {
   type FontChoice,
   type FontPair,
 } from "./lib/fonts";
-import { PALETTE_STORAGE_KEY, activeHex, savedRootValues } from "./lib/saved-root";
+import { activeHex, paletteKey, savedRootValues } from "./lib/saved-root";
+import { getActiveClient, writeClientData } from "@/lib/active-client";
+import { useNoteSummary } from "@/app/(tools)/notes/lib/note-index";
+import { displayTitle } from "@/app/(tools)/notes/lib/search";
 
 /** Loads Google Fonts stylesheets for the given pairs (once per URL) while the component is mounted. */
 function useGoogleFonts(pairs: FontPair[]) {
@@ -78,9 +81,9 @@ const SAMPLE: Sample = {
   button: "Get started",
 };
 
-function loadSaved(): Saved | null {
+function loadSaved(key: string): Saved | null {
   try {
-    return JSON.parse(localStorage.getItem(PALETTE_STORAGE_KEY) ?? "null");
+    return JSON.parse(localStorage.getItem(key) ?? "null");
   } catch {
     return null;
   }
@@ -121,8 +124,31 @@ function extract(img: HTMLImageElement, count: number): Swatch[] {
 
 const button = "rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900";
 
+/** Whose palette this is: the open client, or No client (the general palette). */
+function PaletteOwner({ client }: { client: string | null }) {
+  const summary = useNoteSummary(client);
+  const name = client && summary ? displayTitle(summary) : null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 text-[var(--ink)] shadow-[4px_4px_0_var(--ink)]">
+      <span className="manga-label">Palette for</span>
+      {client && summary === undefined ? (
+        <span className="text-sm">…</span>
+      ) : name ? (
+        <span className="font-[family-name:var(--font-display)] text-base">{name}</span>
+      ) : (
+        <span className="text-base font-bold">No client</span>
+      )}
+      <span className="text-xs font-medium opacity-80">
+        {name ? "This client's own palette." : "The general palette, for when no client is open."} Switch client at the bottom right.
+      </span>
+    </div>
+  );
+}
+
 export default function ColorPaletteTool() {
-  const [saved] = useState(loadSaved);
+  // The open client, fixed for this mount: the loader mounts the tool again for another client.
+  const [client] = useState(getActiveClient);
+  const [saved] = useState(() => loadSaved(paletteKey(client)));
   const [image, setImage] = useState<{ url: string; img: HTMLImageElement; name: string } | null>(null);
   const [count, setCount] = useState(8);
   const [palette, setPalette] = useState<Swatch[]>(saved?.palette ?? []);
@@ -143,14 +169,18 @@ export default function ColorPaletteTool() {
   const fullCanvas = useRef<CanvasRenderingContext2D | null>(null);
   const autoVariant = useRef(0);
 
-  // Remember the palette and assignments (not the screenshot) in this browser.
+  // Remember the palette and assignments (not the screenshot) for this client, here and in the
+  // database. Opening the tool isn't an edit: saving what was just loaded would make this
+  // computer's copy look newer than one changed on another computer, so that's skipped.
+  const loadedJson = useRef<string | null>(null);
   useEffect(() => {
-    try {
-      localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify({ palette, values, sample, customized, mode, font, template, textCase } satisfies Saved));
-    } catch {
-      // storage unavailable; fine
-    }
-  }, [palette, values, sample, customized, mode, font, template, textCase]);
+    const value = { palette, values, sample, customized, mode, font, template, textCase } satisfies Saved;
+    const json = JSON.stringify(value);
+    if (loadedJson.current === null) loadedJson.current = json;
+    if (json === loadedJson.current) return;
+    loadedJson.current = ""; // edited: from now on every change is saved, even back to how it was
+    writeClientData("palette", client, value);
+  }, [client, palette, values, sample, customized, mode, font, template, textCase]);
 
   const applyPalette = useCallback((next: Swatch[], keepAssignments: boolean) => {
     setPalette(next);
@@ -297,6 +327,7 @@ export default function ColorPaletteTool() {
 
   return (
     <div className="mt-6 flex flex-col gap-6">
+      <PaletteOwner client={client} />
       {/* 1. Source (compact) + palette (wide) */}
       <section className="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">

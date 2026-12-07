@@ -62,6 +62,27 @@ export function NoteSyncBadge({ noteId }: { noteId: string }) {
   );
 }
 
+/** On every page (bottom right): the note window's indicator, for everything waiting. */
+export function GlobalSyncBadge() {
+  const s = useSyncState();
+  const retryIn = useSecondsUntil(s.retryAt);
+  const look = lookFor(s, s.pending.size > 0 || s.pendingLog > 0, retryIn);
+  const attention = look.tone === "warn" || look.tone === "bad";
+  return (
+    <span className={`flex items-center gap-1.5 border-2 border-[var(--ink)] px-2 py-0.5 shadow-[2px_2px_0_var(--ink)] ${attention ? TONE[look.tone] : "bg-[var(--panel)] text-[var(--ink)]"}`}>
+      <span title={look.detail ?? look.text} className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold">
+        <Dot tone={look.tone} />
+        {look.text}
+      </span>
+      {attention && (
+        <button type="button" onClick={syncNow} className="text-[11px] font-bold text-blue-600 hover:underline">
+          Retry
+        </button>
+      )}
+    </span>
+  );
+}
+
 /** For the Notes page: everything waiting, with the reason and a retry button. */
 export function SyncBanner() {
   const s = useSyncState();

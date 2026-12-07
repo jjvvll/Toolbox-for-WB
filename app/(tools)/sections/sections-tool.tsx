@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import CopyButton from "@/components/copy-button";
-import { PALETTE_STORAGE_KEY } from "../color-palette/lib/saved-root";
+import { paletteKey } from "../color-palette/lib/saved-root";
+import { subscribeClientData } from "@/lib/active-client";
 import Modal from "../notes/modal";
 import {
   COLOR_PARTS,
@@ -95,15 +96,12 @@ const LENGTHS: { id: Length; label: string; detail: string }[] = [
   },
 ];
 
-/** Fires when the palette tool saves in another tab, so the previews follow it live. */
-function subscribeStorage(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
+/** Fires when the palette tool saves in another tab, the client changes, or the database brings a newer palette, so the previews follow it live. */
+const subscribeStorage = subscribeClientData;
 
 function readSavedPalette() {
   try {
-    return localStorage.getItem(PALETTE_STORAGE_KEY);
+    return localStorage.getItem(paletteKey());
   } catch {
     return null;
   }

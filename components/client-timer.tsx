@@ -2,15 +2,17 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { dataKey, getActiveClient, subscribeClientData, writeClientData } from "@/lib/active-client";
 
 /*
  * A countdown for client work that stays pinned to the bottom-left of every page.
  * It stores the moment it ends (not the time left), so it keeps counting through page
  * changes, reloads and other tabs, and every open tab shows the same time.
+ *
+ * Each client (note) has its own timer: the one shown is the open client's. Opening another
+ * note pauses the timer being left (see setActiveClient), and coming back shows it paused.
  */
 
-const KEY = "client-timer";
-const EVENT = "client-timer-change";
 
 type TimerState = {
   /** Who the time is for (optional). */
@@ -26,11 +28,14 @@ type TimerState = {
 };
 
 // The parsed state is cached by its raw string, so useSyncExternalStore sees a stable value.
+let cachedKey: string | null = null;
 let cachedRaw: string | null = null;
 let cachedState: TimerState | null = null;
 function readState(): TimerState | null {
-  const raw = localStorage.getItem(KEY);
-  if (raw !== cachedRaw) {
+  const key = dataKey("timer");
+  const raw = localStorage.getItem(key);
+  if (raw !== cachedRaw || key !== cachedKey) {
+    cachedKey = key;
     cachedRaw = raw;
     try {
       cachedState = raw ? (JSON.parse(raw) as TimerState) : null;
@@ -40,19 +45,10 @@ function readState(): TimerState | null {
   }
   return cachedState;
 }
-function writeState(next: TimerState | null) {
-  if (next) localStorage.setItem(KEY, JSON.stringify(next));
-  else localStorage.removeItem(KEY);
-  window.dispatchEvent(new Event(EVENT));
-}
-const subscribe = (fn: () => void) => {
-  window.addEventListener(EVENT, fn);
-  window.addEventListener("storage", fn);
-  return () => {
-    window.removeEventListener(EVENT, fn);
-    window.removeEventListener("storage", fn);
-  };
-};
+/** Saves the open client's timer here, and from there to the database (other computers). */
+const writeState = (next: TimerState | null) => writeClientData("timer", getActiveClient(), next);
+// Another client, another tab, or a newer timer from the database (another computer).
+const subscribe = subscribeClientData;
 
 const remainingOf = (s: TimerState, now: number) =>
   s.endsAt === null ? s.pausedMs : Math.max(0, s.endsAt - now);
@@ -110,14 +106,14 @@ const smallButton =
 const numberInput =
   "w-16 border-2 border-[var(--ink)] bg-[var(--panel)] px-2 py-1 text-center font-[family-name:var(--font-display)] text-lg outline-none focus:bg-[var(--yellow)]/30";
 
-export default function ClientTimer() {
+/** `client`: the open client's name, which the timer is for (null: no client open). */
+export default function ClientTimer({ client }: { client: string | null }) {
   const pathname = usePathname();
   const state = useSyncExternalStore(subscribe, readState, () => null);
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
 
   // Form for a new timer.
-  const [label, setLabel] = useState("");
   const [hours, setHours] = useState("1");
   const [minutes, setMinutes] = useState("0");
 
@@ -151,7 +147,7 @@ export default function ClientTimer() {
     const totalMs = totalMinutes * 60_000;
     alarmed.current = false;
     setNow(Date.now());
-    writeState({ label: label.trim(), totalMs, endsAt: Date.now() + totalMs, pausedMs: 0, alerted: false });
+    writeState({ label: client ?? "", totalMs, endsAt: Date.now() + totalMs, pausedMs: 0, alerted: false });
     setOpen(false);
     // Ask once, so the alarm can also show when this tab is in the background.
     if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
@@ -178,6 +174,13 @@ export default function ClientTimer() {
     writeState(null);
   };
 
+  // Always says whose timer this is: the client's current name (they may have been renamed
+  // since it started), or No client.
+  const whose = client ? (
+    <span className="max-w-36 truncate text-xs font-bold">{client}</span>
+  ) : (
+    <span className="text-xs font-bold text-[var(--ink-soft)]">No client</span>
+  );
   const progress = state && state.totalMs ? Math.min(1, left / state.totalMs) : 0;
 
   return (
@@ -188,8 +191,11 @@ export default function ClientTimer() {
           aria-label="Client timer"
           className="w-72 max-w-full border-[3px] border-[var(--ink)] bg-[var(--panel)] p-3 shadow-[4px_4px_0_var(--ink)]"
         >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="manga-label">Client timer</span>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="manga-label shrink-0">Timer</span>
+              {client ? <span className="truncate font-[family-name:var(--font-display)] text-sm">{client}</span> : <span className="text-sm font-bold text-[var(--ink-soft)]">No client</span>}
+            </span>
             <button type="button" onClick={() => setOpen(false)} className="px-1 text-lg font-bold leading-none" aria-label="Close">
               ×
             </button>
@@ -218,15 +224,9 @@ export default function ClientTimer() {
             </div>
           )}
 
-          <label className="mb-2 block text-xs font-bold">
-            Client (optional)
-            <input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. Acme Co."
-              className="mt-1 w-full border-2 border-[var(--ink)] bg-[var(--panel)] px-2 py-1 text-sm font-normal outline-none focus:bg-[var(--yellow)]/30"
-            />
-          </label>
+          <p className="mb-3 text-xs text-[var(--ink-soft)]">
+            {client ? "This client's own timer." : "The general timer, for when no client is open."} Switch client at the bottom right.
+          </p>
 
           <form
             className="flex items-end gap-2"
@@ -273,7 +273,7 @@ export default function ClientTimer() {
             <span className="font-[family-name:var(--font-display)] text-base tabular-nums" aria-live="off">
               {done ? "Time's up" : format(left)}
             </span>
-            {state.label && <span className="max-w-32 truncate text-xs font-bold">{state.label}</span>}
+            {whose}
             {!running && !done && <span className="manga-sticker">Paused</span>}
             {/* How much of the set time is left. */}
             {!done && (
@@ -281,7 +281,10 @@ export default function ClientTimer() {
             )}
           </>
         ) : (
-          <span className="font-[family-name:var(--font-display)] text-sm">Timer</span>
+          <>
+            <span className="font-[family-name:var(--font-display)] text-sm">Timer</span>
+            {whose}
+          </>
         )}
       </button>
     </div>

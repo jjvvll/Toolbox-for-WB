@@ -1,4 +1,5 @@
-// Copies notes (with their folders and templates), saved links and the error log to the database
+// Copies notes (with their folders and templates), saved links, each client's palette and timer,
+// and the error log to the database
 // (Supabase, through /api/sync). Everything is saved in the browser first; this sends
 // what the database doesn't have yet and keeps retrying until it's stored, so nothing
 // typed waits on the network. It also brings in changes made in another browser.
@@ -7,6 +8,7 @@ import { liveQuery } from "dexie";
 import { useSyncExternalStore } from "react";
 import type { PullResponse, PushBody } from "@/app/api/sync/route";
 import { LOG_CLEARED_KEY, LOG_EVENT, LOG_SYNCED_KEY, logError, readLog } from "@/lib/error-log";
+import { startClientSync } from "./client-sync";
 import { SYNCED_TABLES, db, onRecordsChanged, syncKey, type SyncedRecord, type SyncedTable } from "./db";
 
 export type SyncStatus =
@@ -34,9 +36,11 @@ export type SyncState = {
   message: string;
   retryAt: number;
   lastSyncedAt: number;
+  /** The browser can finish saving after the app is closed (public/sw.js, Background Sync). */
+  background: boolean;
 };
 
-let state: SyncState = { status: "starting", pending: new Set(), pendingLog: 0, message: "", retryAt: 0, lastSyncedAt: 0 };
+let state: SyncState = { status: "starting", pending: new Set(), pendingLog: 0, message: "", retryAt: 0, lastSyncedAt: 0, background: false };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -106,9 +110,10 @@ async function initialScan() {
     });
     for (const id of await db[table].toCollection().primaryKeys()) if (!seen.has(String(id))) check(table, String(id), undefined);
   }
-  // Folders and links are small.
+  // Folders, links and client state are small.
   for (const f of await db.folders.toArray()) check("folders", f.id, f.updatedAt);
   for (const l of await db.links.toArray()) check("links", l.id, l.updatedAt);
+  for (const c of await db.client_state.toArray()) check("client_state", c.id, c.updatedAt);
   tombstoneKeys = new Set((await db.tombstones.toCollection().primaryKeys()).map(String));
 }
 
@@ -307,7 +312,7 @@ async function pull() {
   const res = await fetch("/api/sync", { cache: "no-store" });
   if (!res.ok) return;
   const remote = (await res.json()) as PullResponse;
-  await db.transaction("rw", [db.notes, db.folders, db.templates, db.links, db.synced, db.tombstones], async () => {
+  await db.transaction("rw", [db.notes, db.folders, db.templates, db.links, db.client_state, db.synced, db.tombstones], async () => {
     const marks = new Map((await db.synced.toArray()).map((m) => [m.key, m.rev]));
     const tombstones = new Set((await db.tombstones.toArray()).map((t) => t.key));
     for (const table of SYNCED_TABLES) {
@@ -344,6 +349,8 @@ function refreshLogCount() {
 export function startSync() {
   if (started || typeof window === "undefined") return;
   started = true;
+  // Each client's palette and timer: copied into the client_state table, sent from there.
+  startClientSync();
 
   // Track what changes as it's saved, and send it shortly after. (Before, every save read
   // every note to find what changed.) The tombstones table is tiny, so it's simply watched.
@@ -378,8 +385,28 @@ export function startSync() {
   setInterval(pullQuietly, 120_000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void pullQuietly());
 
-  // Leaving the page with notes the database doesn't have yet asks first.
+  // Saving after the app is closed: the browser runs public/sw.js in the background (and again
+  // later if it fails) when this page hides or closes. It reads what's waiting from the
+  // browser's database itself, and sends nothing when everything is already saved.
+  let worker: ServiceWorkerRegistration | null = null;
+  const askForBackgroundSave = () => {
+    if (worker && "sync" in worker) void (worker.sync as { register(tag: string): Promise<void> }).register("toolbox-save").catch(() => {});
+  };
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then((reg) => {
+        worker = reg;
+        set({ background: "sync" in reg });
+      })
+      .catch(() => {});
+  }
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && askForBackgroundSave());
+  window.addEventListener("pagehide", askForBackgroundSave);
+
+  // Leaving the page with notes the database doesn't have yet asks first, unless the browser
+  // can finish saving them in the background.
   window.addEventListener("beforeunload", (e) => {
-    if ([...state.pending].some((k) => k.startsWith("notes:"))) e.preventDefault();
+    if (!state.background && [...state.pending].some((k) => k.startsWith("notes:"))) e.preventDefault();
   });
 }

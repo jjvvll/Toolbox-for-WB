@@ -20,7 +20,8 @@ import {
   type CodeFile,
 } from "./lib/files";
 import { buildPreview, undefinedVars, type PreviewVars } from "./lib/preview";
-import { PALETTE_STORAGE_KEY, parseSavedRoot } from "../color-palette/lib/saved-root";
+import { parseSavedRoot, paletteKey } from "../color-palette/lib/saved-root";
+import { subscribeClientData } from "@/lib/active-client";
 
 // Keep in step with the monaco-editor version in package.json (used here for types only).
 loader.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.57.0/min/vs" } });
@@ -37,15 +38,12 @@ const iconButton =
 /** Which name is being typed in the explorer: a new file, or a rename of an existing one. */
 type NameEdit = { renaming: string | null; value: string };
 
-/** Fires when the palette tool saves in another tab, so the preview follows it live. */
-function subscribeStorage(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
+/** Fires when the palette tool saves in another tab, the client changes, or the database brings a newer palette, so the preview follows it live. */
+const subscribeStorage = subscribeClientData;
 
 function readSavedPalette() {
   try {
-    return localStorage.getItem(PALETTE_STORAGE_KEY);
+    return localStorage.getItem(paletteKey());
   } catch {
     return null;
   }

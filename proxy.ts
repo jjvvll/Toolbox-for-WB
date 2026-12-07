@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except build assets and site icons, which the login page itself needs.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)"],
+  // Everything except build assets and site icons, which the login page itself needs, and the
+  // background-save worker (static, no data; the browser re-checks it without asking first).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|sw.js).*)"],
 };

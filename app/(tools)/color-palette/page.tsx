@@ -10,7 +10,7 @@ export default function ColorPalettePage() {
   return (
     <>
       <ToolHeader title="Color palette">
-        Pull a palette from a screenshot, preview it on light and dark themes, and copy the :root for your template. Everything stays in your browser.
+        Pull a palette from a screenshot, preview it on light and dark themes, and copy the :root for your template. Each client has their own palette, saved to your database.
       </ToolHeader>
       <ColorPaletteLoader />
     </>

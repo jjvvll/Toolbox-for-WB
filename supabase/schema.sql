@@ -179,3 +179,23 @@ create table if not exists public.links (
 alter table public.links enable row level security;
 
 create index if not exists links_category_idx on public.links (category);
+
+-- Added 2026-12-07: each client's color palette and timer (a client is a note), so they
+-- follow you to other computers. One row per client and kind, so a palette changed on one
+-- computer and a timer started on another don't overwrite each other. The whole value is in
+-- `data` (data->'value'); `client` and `kind` are copied out for browsing in the Table Editor.
+-- Which client is open is kept per computer, not here. Safe to run again.
+create table if not exists public.client_state (
+  id text primary key,                    -- <note id>:palette or <note id>:timer (_general: no client open)
+  client text not null default '',        -- the note's id; empty for no client
+  kind text not null default '',          -- palette or timer
+  data jsonb not null,
+  updated_at bigint not null,             -- the app's edit time (ms since 1970)
+  deleted boolean not null default false, -- deleted in the app (its note was deleted); kept so other browsers learn about it
+  synced_at timestamptz not null default now()
+);
+
+-- Right after the table, so it's never open: no policies, so the public key can't read or change it.
+alter table public.client_state enable row level security;
+
+create index if not exists client_state_client_idx on public.client_state (client);

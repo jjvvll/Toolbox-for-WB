@@ -156,8 +156,24 @@ export type Link = {
   updatedAt: number;
 };
 
+/**
+ * A client's color palette or timer (each note is a client), so they follow you to other
+ * computers. Worked on in localStorage (see lib/active-client); notes/lib/client-sync.ts copies
+ * it here and back.
+ */
+export type ClientState = {
+  /** `<note id>:palette` or `<note id>:timer`; `_general:…` with no client open. */
+  id: string;
+  /** The note's id; empty for no client. */
+  client: string;
+  kind: "palette" | "timer";
+  /** What the tool saves; null once removed (a stopped timer). */
+  value: unknown;
+  updatedAt: number;
+};
+
 /** The tables copied to the database (Supabase). */
-export const SYNCED_TABLES = ["notes", "folders", "templates", "links"] as const;
+export const SYNCED_TABLES = ["notes", "folders", "templates", "links", "client_state"] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
 /** The last version of a record the database has: `rev` is the record's updatedAt when it was saved there. */
@@ -173,6 +189,7 @@ export const db = new Dexie("toolbox-notes") as Dexie & {
   folders: EntityTable<Folder, "id">;
   templates: EntityTable<Template, "id">;
   links: EntityTable<Link, "id">;
+  client_state: EntityTable<ClientState, "id">;
   synced: EntityTable<SyncMark, "key">;
   tombstones: EntityTable<Tombstone, "key">;
 };
@@ -189,11 +206,14 @@ db.version(2).stores({
 db.version(3).stores({
   links: "id, category, updatedAt",
 });
+db.version(4).stores({
+  client_state: "id, client",
+});
 
 // Every change gets a fresh updatedAt, which is how the sync spots what the database
 // doesn't have yet. A write that sets updatedAt itself (like a record coming from the
 // database) keeps its own.
-for (const table of [db.notes, db.folders, db.templates, db.links]) {
+for (const table of [db.notes, db.folders, db.templates, db.links, db.client_state]) {
   const t = table as unknown as EntityTable<{ id: string; updatedAt?: number }, "id">;
   t.hook("creating", (_key, obj) => {
     if (!obj.updatedAt) obj.updatedAt = Date.now();
@@ -219,7 +239,7 @@ export type RecordChanges = {
 };
 
 const changeListeners = new Set<(c: RecordChanges) => void>();
-/** Calls `fn` after every committed write to notes, folders, templates or links. Returns the unsubscribe. */
+/** Calls `fn` after every committed write to notes, folders, templates, links or client state. Returns the unsubscribe. */
 export function onRecordsChanged(fn: (c: RecordChanges) => void) {
   changeListeners.add(fn);
   return () => void changeListeners.delete(fn);

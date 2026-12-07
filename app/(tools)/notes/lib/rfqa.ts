@@ -2,7 +2,7 @@
 // the palette tool's current :root colors and the pages in the site's side menu.
 
 import { fetchPage, parseHtml, pathKey, readStartPage } from "@/app/(tools)/audit/lib/audit";
-import { PALETTE_STORAGE_KEY, savedRootColors } from "@/app/(tools)/color-palette/lib/saved-root";
+import { paletteKey, savedRootColors } from "@/app/(tools)/color-palette/lib/saved-root";
 import type { Note } from "./db";
 
 export type RfqaParts = {
@@ -39,12 +39,12 @@ export async function sideMenuPages(frontEnd: string): Promise<string[]> {
 }
 
 /** Reads everything the message needs; call it in the browser. */
-export async function rfqaParts(note: Pick<Note, "links">): Promise<RfqaParts> {
+export async function rfqaParts(note: Pick<Note, "id" | "links">): Promise<RfqaParts> {
   const frontEnd = note.links?.frontEnd?.trim() ?? "";
   const clientFolder = note.links?.clientFolder?.trim() ?? "";
   let colors: string[] = [];
   try {
-    colors = savedRootColors(localStorage.getItem(PALETTE_STORAGE_KEY));
+    colors = savedRootColors(localStorage.getItem(paletteKey(note.id)));
   } catch {
     // storage blocked
   }

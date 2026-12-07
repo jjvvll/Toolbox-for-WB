@@ -315,7 +315,7 @@ const NoteForm = memo(function NoteForm({ note, folders, onDelete, saveRef }: { 
         </div>
         <EditedAt noteId={note.id} initial={note.updatedAt} />
         <span className="flex items-center gap-1.5">
-          <RfqaButton compact getNote={() => latest.current} />
+          <RfqaButton compact getNote={() => ({ id: note.id, links: latest.current.links })} />
           <CopyMenu compact getNote={() => ({ title: latest.current.title, content: noteFullHtml(latest.current) })} />
           <button type="button" onClick={onDelete} className="px-2 py-1 text-xs font-bold text-red-600 hover:underline">
             Delete
