@@ -1,4 +1,5 @@
-// The client being worked on: the note that was opened last (each client has one note).
+// The client being worked on (each client has one note). It changes only on purpose: Start on
+// this client (on a note) or the client switcher. Opening a note doesn't change it.
 // The color palette and the client timer are saved per client, under keys that end in the
 // note's id, so switching notes brings back that client's colors and time.
 //

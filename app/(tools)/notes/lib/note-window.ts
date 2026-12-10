@@ -3,7 +3,7 @@
 // Kept in localStorage so the window also comes back after a reload.
 
 import { useSyncExternalStore } from "react";
-import { setActiveClient } from "@/lib/active-client";
+import { getActiveClient, setActiveClient } from "@/lib/active-client";
 
 export type WindowState = {
   /** The open note, or null when the window is closed. */
@@ -68,11 +68,10 @@ const subscribe = (fn: () => void) => {
 export const useNoteWindow = () => useSyncExternalStore(subscribe, read, () => CLOSED);
 
 /**
- * Opens a note on this page (or `path`). Each note is a client, so it also becomes the open
- * client: its saved palette and timer come back.
+ * Opens a note on this page (or `path`). It doesn't change the client: that's only done on
+ * purpose, with Start on this client or the client switcher.
  */
 export const openNote = (id: string, path = window.location.pathname) => {
-  setActiveClient(id);
   write({ ...read(), id, minimized: false, path });
 };
 export const closeNoteWindow = () => write({ ...read(), id: null, minimized: false });
@@ -80,13 +79,15 @@ export const setMinimized = (minimized: boolean) => write({ ...read(), minimized
 export const setWide = (wide: boolean) => write({ ...read(), wide });
 
 /**
- * Switches client from the client switcher (null: no client). An open note window always
- * shows the open client: it switches to the new client's note, or closes with no client.
+ * Switches client from the client switcher (null: no client). A note window showing the client
+ * being left follows the switch: it shows the new client's note, or closes with no client. A
+ * window showing some other note is left alone.
  */
 export function switchClient(id: string | null) {
+  const was = getActiveClient();
   setActiveClient(id);
   const win = read();
-  if (!win.id || win.id === id) return;
+  if (!win.id || win.id === id || win.id !== was) return;
   if (id) write({ ...win, id });
   else closeNoteWindow();
 }

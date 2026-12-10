@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CopyMenu from "./copy-menu";
 import RfqaButton from "./rfqa-button";
+import StartClient from "./start-client";
 import QuickSearch from "./quick-search";
 import FoldersDialog, { removeFolderWithConfirm, renameFolderWithPrompt } from "./folders-dialog";
 import { CardSyncMark, SyncBanner } from "./sync-status";
@@ -568,6 +569,7 @@ const NoteCard = memo(function NoteCard({
         ))}
         <CardSyncMark noteId={note.id} />
         <span className="ml-auto">{isOpen ? "Open" : relativeTime(note.updatedAt)}</span>
+        {!selecting && <StartClient noteId={note.id} compact />}
       </div>
     </div>
   );

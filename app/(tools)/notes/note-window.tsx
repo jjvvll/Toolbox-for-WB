@@ -9,6 +9,7 @@ import { EditorRegistry, EditorRegistryContext } from "./editor-registry";
 import HighlightChecklist from "./highlight-checklist";
 import { FormatBar, LinkStrip, useActiveEditor } from "./format-bar";
 import NoteForm, { type SaveNote } from "./note-form";
+import StartClient from "./start-client";
 import { NoteSyncBadge } from "./sync-status";
 import { db, deleteNoteWithConfirm, isOwnWrite, listFolders, onRecordsChanged, readNote, type Note } from "./lib/db";
 import { useNoteSummary } from "./lib/note-index";
@@ -216,6 +217,7 @@ function OpenNote({ id, wide }: { id: string; wide: boolean }) {
           <header className="manga-titlebar shrink-0 flex-wrap gap-2 px-3 py-1.5 sm:flex-nowrap">
             {noteIcon}
             {note ? <TitleInput key={loaded.read} note={note} saveRef={saveRef} /> : <span className="flex-1" />}
+            <StartClient noteId={id} />
             {/* Its own line on phones, so the title keeps its room. */}
             <span className="max-sm:order-last max-sm:basis-full">
               <NoteSyncBadge noteId={id} />

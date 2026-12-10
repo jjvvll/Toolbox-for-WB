@@ -30,7 +30,7 @@ function timerNote(client: string | null) {
 
 /**
  * The open client: their timer (bottom-left) and a switcher (bottom-right). The client is the
- * note opened last, or the one picked here; its palette and timer are saved under it (see
+ * one started on purpose (Start on this client, on a note) or picked here; its palette and timer are saved under it (see
  * lib/active-client). The note window always shows the open client's note.
  */
 export default function ActiveClient() {
@@ -269,7 +269,7 @@ function ClientMenu({ client, onPick, onOpenNote }: { client: string | null; onP
                 <span className="block font-bold">No client</span>
                 <span className="block text-xs text-[var(--ink-soft)]">General palette and timer{timerNote(null) && ` · ${timerNote(null)}`}</span>
               </span>
-              {!client && <span className="manga-sticker">Open</span>}
+              {!client && <span className="manga-sticker">Working on</span>}
             </button>
           </li>
         )}
@@ -287,7 +287,7 @@ function ClientMenu({ client, onPick, onOpenNote }: { client: string | null; onP
                     {timer && ` · ${timer}`}
                   </span>
                 </span>
-                {current && <span className="manga-sticker">Open</span>}
+                {current && <span className="manga-sticker">Working on</span>}
               </button>
             </li>
           );
