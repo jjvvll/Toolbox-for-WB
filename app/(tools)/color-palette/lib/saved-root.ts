@@ -49,13 +49,24 @@ export function parseSavedRoot(raw: string | null): { templateLabel: string; var
 }
 
 /** Every distinct color in the palette tool's current :root, in export order (uppercase hex). */
-export function savedRootColors(raw: string | null): string[] {
+export const savedRootColors = (raw: string | null): string[] => savedRootColorNames(raw).map((c) => c.hex);
+
+/**
+ * Each distinct color in the palette tool's current :root, in export order (uppercase hex), with
+ * the variables that use it (names without the leading "--").
+ */
+export function savedRootColorNames(raw: string | null): { hex: string; names: string[] }[] {
   try {
     const saved: SavedRootFields | null = JSON.parse(raw ?? "null");
     if (!saved || typeof saved !== "object") return [];
     const template = TEMPLATES.find((t) => t.id === saved.template) ?? TEMPLATES[0];
     const values = savedRootValues(saved);
-    return [...new Set(varsFor(template.id).map((v) => rootHex(values, v.name, template.id).toUpperCase()))];
+    const byHex = new Map<string, string[]>();
+    for (const v of varsFor(template.id)) {
+      const hex = rootHex(values, v.name, template.id).toUpperCase();
+      byHex.set(hex, [...(byHex.get(hex) ?? []), v.name.slice(2)]);
+    }
+    return [...byHex].map(([hex, names]) => ({ hex, names }));
   } catch {
     return [];
   }

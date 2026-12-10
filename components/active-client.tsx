@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ClientTimer from "@/components/client-timer";
-import { dataKey, useActiveClient } from "@/lib/active-client";
+import { dataKey, subscribeClientData, useActiveClient } from "@/lib/active-client";
+import { savedRootColorNames } from "@/app/(tools)/color-palette/lib/saved-root";
 import { useNoteIndex, useNoteSummary } from "@/app/(tools)/notes/lib/note-index";
 import { openNote, setMinimized, switchClient, useNoteWindow } from "@/app/(tools)/notes/lib/note-window";
 import { displayTitle, noteMatcher, relativeTime } from "@/app/(tools)/notes/lib/search";
@@ -53,7 +54,11 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
   const pathname = usePathname();
   const router = useRouter();
   const win = useNoteWindow();
-  const [open, setOpen] = useState(false);
+  // Which list is open above the bar: clients, or the client's colors.
+  const [panel, setPanel] = useState<"clients" | "colors" | null>(null);
+  const open = panel !== null;
+  const setOpen = (o: boolean) => setPanel(o ? "clients" : null);
+  const noteShowing = !!client && win.id === client && win.path === pathname && !win.minimized;
   const box = useRef<HTMLDivElement>(null);
 
   // Closes on a click outside or Escape.
@@ -72,7 +77,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
   const showNote = () => {
     if (!client) return;
     setOpen(false);
-    if (win.id === client && win.path === pathname) setMinimized(false);
+    if (win.id === client && win.path === pathname) setMinimized(noteShowing);
     // The note window lives on the tool pages; from the dashboard it opens in Notes.
     else if (pathname === "/") {
       openNote(client, "/notes");
@@ -83,12 +88,18 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
   return (
     // Above the note window (z-40), so the list can be opened while a note is open.
     <div ref={box} className="fixed bottom-[4.25rem] right-4 z-50 flex flex-col items-end gap-2">
-      {open ? <ClientMenu client={client} onPick={(id) => (switchClient(id), setOpen(false))} onOpenNote={showNote} /> : <GlobalSyncBadge />}
+      {panel === "clients" ? (
+        <ClientMenu client={client} onPick={(id) => (switchClient(id), setOpen(false))} onOpenNote={showNote} />
+      ) : panel === "colors" ? (
+        <PaletteColors client={client} name={name} />
+      ) : (
+        <GlobalSyncBadge />
+      )}
       <div className="flex max-w-[min(20rem,calc(100vw-2rem))] items-stretch border-[3px] border-[var(--ink)] bg-[var(--panel)] text-[var(--ink)] shadow-[4px_4px_0_var(--ink)]">
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
+          onClick={() => setPanel((p) => (p === "clients" ? null : "clients"))}
+          aria-expanded={panel === "clients"}
           aria-haspopup="dialog"
           title="The client you're working on: their palette and timer are the ones showing. Click to switch."
           className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--yellow)]"
@@ -103,6 +114,27 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
             ▴
           </span>
         </button>
+        <button
+          type="button"
+          onClick={() => setPanel((p) => (p === "colors" ? null : "colors"))}
+          aria-expanded={panel === "colors"}
+          title="Copy a color from this client's :root"
+          aria-label="Root colors"
+          className={`${barButton} ${panel === "colors" ? "bg-[var(--yellow)]" : ""}`}
+        >
+          {paletteIcon}
+        </button>
+        {client && (
+          <button
+            type="button"
+            onClick={showNote}
+            title={noteShowing ? "Hide their note" : "Open their note"}
+            aria-label={noteShowing ? "Hide their note" : "Open their note"}
+            className={`${barButton} ${noteShowing ? "bg-[var(--yellow)]" : ""}`}
+          >
+            {noteIcon}
+          </button>
+        )}
         {client && (
           <button
             type="button"
@@ -115,6 +147,87 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+const barButton = "flex items-center border-l-2 border-[var(--ink)] px-2 hover:bg-[var(--yellow)]";
+
+const noteIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4 shrink-0" aria-hidden>
+    <path d="M13.4 2H4v20h16v-9.4" />
+    <path d="M21.4 5.6a2 2 0 0 0-2.8-2.8L13 8.4V11h2.6Z" />
+  </svg>
+);
+
+const paletteIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4 shrink-0" aria-hidden>
+    <path d="M12 2a10 10 0 0 0 0 20c1.4 0 2-1 2-2 0-1.5-1.5-2-1.5-3.5S14 14 16 14h2a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z" />
+    <circle cx="7.5" cy="10.5" r="1.2" fill="currentColor" />
+    <circle cx="11" cy="6.5" r="1.2" fill="currentColor" />
+    <circle cx="16" cy="7.5" r="1.2" fill="currentColor" />
+  </svg>
+);
+
+/** The colors in the client's :root, each once, labelled with the variables that use it: click one to copy its hex. */
+function PaletteColors({ client, name }: { client: string | null; name: string | null }) {
+  const raw = useSyncExternalStore(
+    subscribeClientData,
+    () => {
+      try {
+        return localStorage.getItem(dataKey("palette", client));
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const colors = useMemo(() => savedRootColorNames(raw), [raw]);
+  const all = colors.map((c) => c.hex).join(" ");
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 1200);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => setCopied(text), () => setCopied("failed"));
+
+  return (
+    <div role="dialog" aria-label="Root colors" className="manga-menu flex w-[min(22rem,calc(100vw-2rem))] flex-col">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-[var(--ink)] px-3 py-2">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="manga-label shrink-0">:root</span>
+          <span className="truncate text-xs font-bold text-[var(--ink-soft)]">{name ?? "No client"}</span>
+        </span>
+        {colors.length > 1 && (
+          <button type="button" onClick={() => copy(all)} className="shrink-0 text-xs font-bold underline hover:text-[var(--red-strong)]">
+            {copied === all ? "Copied all!" : "Copy all"}
+          </button>
+        )}
+      </div>
+      {colors.length ? (
+        <ul className="flex max-h-[min(26rem,calc(100vh-12rem))] flex-col gap-1.5 overflow-y-auto p-2">
+          {colors.map(({ hex, names }) => (
+            <li key={hex}>
+              <button
+                type="button"
+                onClick={() => copy(hex)}
+                title={`Copy ${hex}`}
+                className="flex w-full items-center gap-2 border-2 border-[var(--ink)] px-2 py-1 text-left hover:bg-[var(--yellow)]"
+              >
+                <span aria-hidden className="h-6 w-6 shrink-0 border-2 border-[var(--ink)]" style={{ background: hex }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-mono text-sm font-bold">{copied === hex ? "Copied!" : hex}</span>
+                  <span className="block text-xs text-[var(--ink-soft)]">{names.join(", ")}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-3 py-2 text-sm text-[var(--ink-soft)]">No colors yet: add some in the Color Palette tool.</p>
+      )}
+      {copied === "failed" && <p className="px-3 pb-2 text-xs font-bold text-[var(--red-strong)]">Couldn’t copy.</p>}
     </div>
   );
 }
