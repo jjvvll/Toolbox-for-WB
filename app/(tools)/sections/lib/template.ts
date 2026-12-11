@@ -39,7 +39,8 @@ export const siteTemplateOf = (paletteTemplateLabel: string): SiteTemplate =>
 const FIXES: Record<TemplateFamily, { opening: string; other: string }> = {
   visionary: {
     opening: `/* Site fixes */
-      .opening-search__search-box { display: none !important }`,
+      .opening-search__search-box { display: none !important }
+      .opening-search__description .opening-button--line .lp-btn__content::after { position: static !important; inset: auto !important; transform: none !important; margin: 0 !important }`,
     other: `/* Site fixes */
       .full-bleed-cta__description { margin-bottom: 0px !important }
       .full-bleed-cta { display: block }`,
