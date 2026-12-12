@@ -56,7 +56,7 @@ function facade(colors: Colors): string {
   return (
     `<style>*{margin:0;padding:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:#000}` +
     `a{position:relative;display:block;height:100%}img{display:block;width:100%;height:100%;object-fit:cover}` +
-    `span{position:absolute;left:50%;top:50%;width:clamp(56px,22%,96px);aspect-ratio:1;border:2px solid;border-radius:50%;${set("normal")};font-size:0;transform:translate(-50%,-50%);transition:border-color .3s,background-color .3s,color .3s}` +
+    `span{position:absolute;left:50%;top:50%;width:clamp(56px,22%,96px);aspect-ratio:1;border:2px solid;${set("normal")};font-size:0;transform:translate(-50%,-50%);transition:border-color .3s,background-color .3s,color .3s}` +
     `span::before{content:'';position:absolute;inset:30% 26% 30% 38%;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}` +
     `a:hover span,a:focus-visible span{${set("hover")}}</style>` +
     `<a href='https://www.youtube.com/embed/VIDEO_ID?autoplay=1&rel=0&playsinline=1' aria-label='Play the video'>` +

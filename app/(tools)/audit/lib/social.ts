@@ -25,8 +25,17 @@ export function socialNetwork(url: string): string | null {
   return NETWORKS.find(([re]) => re.test(host))?.[1] ?? null;
 }
 
+// Share buttons ("post this listing"): they open the network's share box, which asks to log in.
+const SHARE_PATH = /^\/(intent\/(tweet|post)|share|sharer(\.php)?|sharing\/share-offsite|shareArticle|dialog\/(share|feed)|pin\/create\/button|send)\/?$/i;
+
+/** Whether a link is a share button rather than a link to a profile. */
+export function isShareLink(url: string): boolean {
+  if (!socialNetwork(url)) return false;
+  return SHARE_PATH.test(new URL(url).pathname.replace(/\/{2,}/g, "/"));
+}
+
 // Paths that are not anyone's profile: the network's home, bare section roots, its own account.
-const BARE_SECTIONS = /^\/(home(\.php)?|pages|people|profile(\.php)?|groups|company|school|in|pub|user|users|channel|c|@|pin|explore|accounts|share|sharer(\.php)?|intent\/tweet|search|login|signup)\/?$/i;
+const BARE_SECTIONS = /^\/(home(\.php)?|pages|people|profile(\.php)?|groups|company|school|in|pub|user|users|channel|c|@|pin|explore|accounts|search|login|signup)\/?$/i;
 const OWN_ACCOUNTS = /^\/(@?)(facebook|instagram|twitter|x|linkedin|company\/linkedin|youtube|tiktok|pinterest|threads|snapchat|whatsapp)\/?$/i;
 const PLACEHOLDER = /^(your|my|the|client|agent)?[-_]?(page|profile|name|user(name)?|handle|account|company|channel|business|link|url|id)$|^(example|placeholder|test|xxx+|username|handle)$/i;
 
@@ -36,7 +45,7 @@ const PLACEHOLDER = /^(your|my|the|client|agent)?[-_]?(page|profile|name|user(na
  */
 export function defaultSocialReason(url: string): string | null {
   const network = socialNetwork(url);
-  if (!network) return null;
+  if (!network || isShareLink(url)) return null;
   const u = new URL(url);
   let path = u.pathname;
   try {
@@ -60,7 +69,8 @@ export function defaultSocialReason(url: string): string | null {
 
 /**
  * Networks that show the same page whether a profile exists or not to anyone not logged in,
- * so a link to them can't be confirmed automatically. X and YouTube answer 404 for missing
- * profiles; Pinterest is read by the link route.
+ * so a plain request can't confirm them. The link route asks again in a real browser (TikTok:
+ * its embed API); this list is used when that couldn't tell either. X, YouTube and LinkedIn
+ * answer 404 for missing profiles; Pinterest is read by the link route.
  */
-export const UNCHECKABLE_SOCIAL = new Set(["Facebook", "Instagram", "LinkedIn", "TikTok", "Threads", "Snapchat"]);
+export const UNCHECKABLE_SOCIAL = new Set(["Facebook", "Instagram", "TikTok", "Threads", "Snapchat"]);

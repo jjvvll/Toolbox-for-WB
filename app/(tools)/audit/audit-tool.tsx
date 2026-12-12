@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { errorClass, inputClass, primaryButtonClass } from "@/components/ui";
 import { hasContactIssue, isBroken, seoProblems } from "./lib/audit";
 import { AuditStore, GROUP_KEYS, GROUP_LABEL, type GroupKey } from "./lib/store";
 import { ColorsView, KeywordsView, SpellingView, TextCaseView } from "./content-view";
 import { DeadLinksView, LinkSearchView, deadLinkCount } from "./links-view";
+import { DefaultsView, defaultsCount } from "./defaults-view";
 import { SeoView, cardId } from "./seo-view";
 import { Pill, badBadge, okBadge, softBadge } from "./ui";
 
 type Section = "audit" | "links" | "content";
-type View = "seo" | GroupKey | "links" | "lsearch" | "keywords" | "colors" | "tcase" | "spell";
+type View = "seo" | GroupKey | "links" | "lsearch" | "defaults" | "keywords" | "colors" | "tcase" | "spell";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "audit", label: "SEO audit" },
@@ -24,6 +25,7 @@ const SECTION_VIEWS: Record<Section, { id: View; label: string }[]> = {
     { id: "lsearch", label: "Link search" },
   ],
   content: [
+    { id: "defaults", label: "Template defaults" },
     { id: "keywords", label: "Keywords" },
     { id: "colors", label: "Colors" },
     { id: "tcase", label: "Text case" },
@@ -49,7 +51,7 @@ export default function AuditTool() {
   const [inputError, setInputError] = useState("");
   const [view, setView] = useState<View>("seo");
   // Each section reopens on the view used last.
-  const [lastView, setLastView] = useState<Record<Section, View>>({ audit: "seo", links: "links", content: "keywords" });
+  const [lastView, setLastView] = useState<Record<Section, View>>({ audit: "seo", links: "links", content: "defaults" });
 
   const show = (v: View) => {
     setView(v);
@@ -84,6 +86,7 @@ export default function AuditTool() {
 
   const hasResults = !!state.start && (state.rows.length > 0 || state.busy);
   const dead = deadLinkCount(store, state);
+  const defaults = useMemo(() => (state.busy ? 0 : defaultsCount(store.allRows())), [store, state.busy, state.rows, state.groups]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupRows = activeView === "seo" || !groupView ? state.rows : state.groups[groupView].rows;
   const pages = (section === "audit" ? groupRows : store.allRows()).filter((r) => !r.probe);
   const stat = (n: number, one: string, many: string) => (
@@ -135,11 +138,31 @@ export default function AuditTool() {
                 {stat(pages.filter(hasContactIssue).length, "phone/email issue", "phone/email issues")}
                 {activeView === "seo" && stat(state.start.headerIssues.length, "empty header/footer link", "empty header/footer links")}
                 {stat(dead, "dead link (404)", "dead links (404)")}
+                {stat(defaults, "template default", "template defaults")}
                 {state.linkJob && <span className="text-xs text-zinc-500">Checking links {state.linkJob.done}/{state.linkJob.total}…</span>}
                 {state.spellJob && <span className="text-xs text-zinc-500">Checking spelling…</span>}
               </>
             )}
           </div>
+
+          {/* Dead links and template defaults, shown on every view so they can't be missed. */}
+          {!state.busy && (dead > 0 || defaults > 0) && (
+            <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border-2 border-red-500 bg-red-50 px-4 py-3 dark:bg-red-500/10">
+              <span className="text-lg" aria-hidden>
+                ⛔
+              </span>
+              {dead > 0 && (
+                <button type="button" onClick={() => show("links")} className="font-semibold text-red-700 hover:underline dark:text-red-400">
+                  {dead} dead {dead === 1 ? "link" : "links"} (404) found →
+                </button>
+              )}
+              {defaults > 0 && (
+                <button type="button" onClick={() => show("defaults")} className="font-semibold text-red-700 hover:underline dark:text-red-400">
+                  {defaults} template {defaults === 1 ? "default" : "defaults"} left in →
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Sections, then the open section's views. */}
           <div className="flex flex-col gap-3">
@@ -156,6 +179,7 @@ export default function AuditTool() {
                 >
                   {s.label}
                   {s.id === "links" && dead > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">{dead}</span>}
+                  {s.id === "content" && defaults > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">{defaults}</span>}
                 </button>
               ))}
             </div>
@@ -198,6 +222,7 @@ export default function AuditTool() {
             <>
               {activeView === "links" && <DeadLinksView store={store} state={state} onJump={jumpTo} />}
               {activeView === "lsearch" && <LinkSearchView store={store} state={state} onJump={jumpTo} />}
+              {activeView === "defaults" && <DefaultsView state={state} onJump={jumpTo} />}
               {activeView === "keywords" && <KeywordsView store={store} state={state} onJump={jumpTo} />}
               {activeView === "colors" && <ColorsView store={store} state={state} onJump={jumpTo} />}
               {activeView === "tcase" && <TextCaseView store={store} state={state} onJump={jumpTo} />}

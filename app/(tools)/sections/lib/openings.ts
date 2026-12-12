@@ -79,7 +79,6 @@ type ButtonOptions = {
   on?: string;
   align?: "center" | "flex-start" | "flex-end";
   width?: string;
-  radius?: string;
   /** "accent" fills the second button with the button color instead of the text color. */
   fill?: "ink" | "accent";
   /** One button per row, full width. */
@@ -87,11 +86,11 @@ type ButtonOptions = {
 };
 
 export function buttons(options: ButtonOptions = {}): string {
-  const { ink = LIGHT, on = ACCENT, align = "center", width = "230px", radius, fill = "ink", stack = false } = options;
+  const { ink = LIGHT, on = ACCENT, align = "center", width = "230px", fill = "ink", stack = false } = options;
   const filled = fill === "accent" ? { bg: ACCENT, text: ink } : { bg: ink, text: on };
   const rules = [
     `/* Buttons */`,
-    `.opening-button { transition: 0.3s ease; letter-spacing: 2.5px; font-weight: 600 !important; padding: 14px 22px; margin-inline: ${stack ? "0" : "5px"} !important; border: 2px solid ${ink}${radius ? `; border-radius: ${radius}` : ""} }`,
+    `.opening-button { margin-inline: ${stack ? "0" : "5px"} !important }`,
     `.opening-button::before, .opening-button::after { display: none }`,
     `.opening-button--outline { background-color: transparent !important; color: ${ink} !important; border-color: ${ink} !important }`,
     `.opening-button--outline:hover { background-color: ${ink} !important; color: ${on} !important; border-color: ${ink} !important }`,
@@ -359,35 +358,30 @@ export const OPENINGS: Snippet[] = [
 
   opening(
     "pill",
-    "Pill badge and buttons",
+    "Boxed label and buttons",
     box("hero-copy hero-copy--pill", PRE, TITLE, SUB, BUTTONS),
     centered("pill", "820px"),
     text({ title: "58px", gap: "20px" }),
-    `.hero-pretitle { display: inline-block; padding: 8px 22px; border: 1px solid ${LIGHT}; border-radius: 999px; font-size: 12px; letter-spacing: 4px }`,
-    buttons({ radius: "999px" }),
+    `.hero-pretitle { display: inline-block; padding: 8px 22px; border: 1px solid ${LIGHT}; font-size: 12px; letter-spacing: 4px }`,
+    buttons(),
   ),
 
   opening(
     "links",
-    "Underlined text links",
+    "Left-aligned copy with buttons",
     box(
       "hero-copy hero-copy--links",
       PRE,
       TITLE,
       SUB,
-      wrap("div", "buttons", button("link", "Find A Home", FIND), button("link", "Sell A Home", SELL)),
+      BUTTONS,
     ),
     wide("links", "left"),
     `.hero-copy--links .hero-subtitle { max-width: 520px }`,
     centerOnPhones("links", `.hero-copy--links .hero-subtitle { margin-inline: auto }`),
     text({ title: "64px", gap: "20px" }),
-    `/* Buttons */
-     .opening-button--link { min-width: 0; margin: 0 !important; padding: 6px 0; background-color: transparent !important; border: 0 !important; border-bottom: 1px solid ${LIGHT} !important; color: ${LIGHT} !important; font-weight: 600 !important; letter-spacing: 3px; transition: 0.3s ease }
-     .opening-button--link::before, .opening-button--link::after { display: none }
-     .opening-button--link:hover { color: ${ACCENT} !important; border-color: ${ACCENT} !important }
-     .buttons { display: flex !important; justify-content: flex-start !important; gap: 40px }
-     .buttons a { text-decoration: none !important; text-decoration-color: transparent !important }
-     @media (max-width: 768px) { .buttons { justify-content: center !important; gap: 28px } }`,
+    buttons({ align: "flex-start" }),
+    `@media (max-width: 768px) { .hero-copy--links .buttons { justify-content: center !important } }`,
   ),
 
   opening(
@@ -468,15 +462,15 @@ export const OPENINGS: Snippet[] = [
     `.hero-pretitle { letter-spacing: 9px }
      .hero-title { font-weight: 300 !important; letter-spacing: 4px }
      .hero-subtitle { font-style: italic }`,
-    buttons({ radius: "999px", fill: "accent" }),
+    buttons({ fill: "accent" }),
   ),
 
   opening(
     "badge",
-    "Round logo badge",
+    "Framed logo badge",
     box("hero-copy hero-copy--badge", logo("300x300"), PRE, TITLE, BUTTONS),
     centered("badge", "820px"),
-    `.agent-logo { display: block; width: 132px; height: 132px; margin: 0 auto 28px; border: 1px solid ${LIGHT}; border-radius: 50%; object-fit: cover }
+    `.agent-logo { display: block; width: 132px; height: 132px; margin: 0 auto 28px; border: 1px solid ${LIGHT}; object-fit: cover }
      @media (max-width: 768px) { .agent-logo { width: 104px; height: 104px } }`,
     text({ title: "52px", gap: "32px", sub: false }),
     buttons(),

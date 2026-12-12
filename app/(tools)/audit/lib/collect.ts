@@ -5,6 +5,7 @@
 import type { ElementMap } from "@/app/api/audit/elements/route";
 import { clean } from "./audit";
 import { makeLabeler, type Comp } from "./labeler";
+import { isShareLink } from "./social";
 
 /** One searchable piece of a page. */
 export type Part = { where: string; text: string; path: string; comp: Comp | null };
@@ -83,6 +84,11 @@ export function collectSearchParts(doc: Document, visibleOnly: boolean, elMap: E
 const WIRED_ATTRS = ["data-type", "data-toggle", "data-bs-toggle", "data-target", "data-bs-target", "onclick", "aria-controls", "aria-haspopup", "aria-expanded", "data-modal", "data-href", "data-url", "data-action", "data-dismiss", "data-bs-dismiss", "data-slide", "data-filter", "data-num"];
 const WIRED_CLASS = /(^|[\s_-])(js|toggle|close|slick|splide|swiper|lp-arrow|arrow|read-more|btn-more|btn-expand|btn-collapse|load-more|pagination|paginationjs|tab|accordion|dropdown|sub-nav|menu|hamburger|play|filter|search|sort|consent|modal|prev|next)([\s_-]|$)/i;
 
+/** LP's Properties Grid element (`<div class="properties-grid">` in its section). */
+const PROPERTIES_GRID = ".properties-grid, .property-grid";
+/** Whether a component is the Properties Grid, which the dead-link and template-default checks skip. */
+export const isPropertiesGrid = (comp: Comp | null | undefined) => !!comp && /^propert(y|ies) grid$/i.test(comp.name);
+
 const linkLabel = (el: Element) =>
   clean(el.textContent) || clean(el.getAttribute("aria-label")) || clean(el.getAttribute("title")) || clean(el.querySelector("img[alt]")?.getAttribute("alt"));
 
@@ -100,7 +106,10 @@ export function collectLinkInventory(doc: Document, base: string, elMap: Element
 
   doc.querySelectorAll("a, button").forEach((el) => {
     if (el.closest("template, noscript")) return;
-    const info = { text: (linkLabel(el) || "(no text)").slice(0, 80), comp: componentOf(el), path: pathOf(el) };
+    const comp = componentOf(el);
+    // Links in the Properties Grid element are left out of the dead-link check.
+    if (el.closest(PROPERTIES_GRID) || isPropertiesGrid(comp)) return;
+    const info = { text: (linkLabel(el) || "(no text)").slice(0, 80), comp, path: pathOf(el) };
     if (el.tagName === "BUTTON") {
       const type = (el.getAttribute("type") ?? "").toLowerCase();
       if (type === "submit" || type === "reset" || isWired(el)) return;
@@ -128,6 +137,7 @@ export function collectLinkInventory(doc: Document, base: string, elMap: Element
     if (!/^https?:$/.test(u.protocol)) return;
     u.hash = "";
     if (u.origin === origin && /^\/home-search(\/|$)/.test(u.pathname)) return; // LP's search app, behind bot protection
+    if (isShareLink(u.href)) return; // a share button: the network asks to log in, so it can't be checked
     links.push({ ...info, href: u.href, ext: u.origin !== origin });
   });
   return { links, dead };

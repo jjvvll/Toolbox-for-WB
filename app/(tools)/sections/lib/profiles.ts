@@ -20,6 +20,7 @@ import {
   wrap,
   type Snippet,
 } from "./shared";
+import { blockBehind, corners, fade, innerLine, mat, type PhotoCss } from "./photo";
 
 // ---------- HTML pieces ----------
 // The %PLACEHOLDERS% are filled in for an individual agent or a team (see shared.ts).
@@ -113,7 +114,7 @@ export const LOOKS = {
     padSm: "64px 20px",
     btn: "pill" as ButtonStyle,
     pretitle: ({ ink, line }: Inks) =>
-      `display: inline-block; margin: 0 0 20px; padding: 7px 16px; border: 1px solid ${line}; border-radius: 999px; color: ${ink}; font-family: ${BODY_FONT}; font-size: 12px; font-weight: 600; line-height: 1.4; letter-spacing: 1.5px; text-transform: uppercase`,
+      `display: inline-block; margin: 0 0 20px; padding: 7px 16px; border: 1px solid ${line}; color: ${ink}; font-family: ${BODY_FONT}; font-size: 12px; font-weight: 600; line-height: 1.4; letter-spacing: 1.5px; text-transform: uppercase`,
     titleGap: "16px",
     title: "font-size: 46px; font-weight: 600 !important; line-height: 1.1; letter-spacing: -0.5px",
     titleSm: "32px",
@@ -155,7 +156,7 @@ export function buttonCss(
       toFilled,
     ],
     pill: [
-      `${selector} { min-width: 210px; padding: 15px 30px; background: ${solid.bg} !important; border: 2px solid ${solid.bg} !important; border-radius: 999px; color: ${solid.text} !important; font-weight: 600 !important; letter-spacing: 1.5px; text-decoration: none !important; transition: 0.3s ease }`,
+      `${selector} { min-width: 210px; padding: 15px 30px; background: ${solid.bg} !important; border: 2px solid ${solid.bg} !important; color: ${solid.text} !important; font-weight: 600 !important; letter-spacing: 1.5px; text-decoration: none !important; transition: 0.3s ease }`,
       toOutline,
     ],
     block: [
@@ -225,6 +226,8 @@ export type Design = {
   /** Layout rules, then the rules for smaller screens. */
   css: string;
   responsive?: string;
+  /** A frame, line, block or fade for the photo (see photo.ts). */
+  photo?: PhotoCss;
 };
 
 export function profile(design: Design): Snippet {
@@ -252,10 +255,12 @@ export function profile(design: Design): Snippet {
        .profile__info a { color: inherit; text-decoration: none }`,
     `.profile__actions { margin: 0 }`,
     design.css,
+    design.photo?.css,
     `/* Button */`,
     buttonCss(`.profile__btn`, btn, { ink, inverse, solid }),
     `/* Smaller screens */`,
     design.responsive,
+    design.photo?.responsive,
     `@media (max-width: 768px) { .profile { padding: ${padSm}; text-align: center } ${has("title") ? `.profile__title { font-size: ${look.titleSm} }` : ""} .profile__btn { width: 100% } }`,
   ];
   return {
@@ -311,6 +316,7 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "classic",
     name: "Photo left, light",
+    photo: blockBehind(DARK_BG),
     tone: "light",
     html: root("classic", inner(media(img()), content(PRE, HEAD, BIO, ACT))),
     css: `${COLS.css}\n${PORTRAIT}`,
@@ -320,6 +326,7 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "classic-right",
     name: "Photo right, light",
+    photo: corners(ACCENT),
     tone: "light",
     btn: "accent",
     html: root("classic-right", inner(media(img()), content(PRE, HEAD, BIO, ACT))),
@@ -330,6 +337,7 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "classic-dark",
     name: "Photo left, dark",
+    photo: mat(LINE_ON_DARK),
     tone: "dark",
     btn: "accent",
     html: root("classic-dark", inner(media(img()), content(NAME, ROLE, BIO, INFO, ACT))),
@@ -340,6 +348,7 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "classic-dark-right",
     name: "Photo right, dark",
+    photo: innerLine(LIGHT),
     tone: "dark",
     html: root("classic-dark-right", inner(media(img()), content(PRE, HEAD, BIO, ACT))),
     css: `${COLS_REVERSED.css}\n${PORTRAIT}`,
@@ -374,12 +383,12 @@ export const PROFILES: Snippet[] = [
 
   profile({
     id: "circle",
-    name: "Round portrait, centered",
+    name: "Square portrait, centered",
     tone: "light",
     btn: "accent",
     html: root("circle", inner(img("600x600"), NAME, ROLE, BIO, INFO, ACT)),
     css: `.profile__inner { max-width: 720px; margin-inline: auto; text-align: center }
-          .profile__image { width: 220px; height: 220px; margin: 0 auto 32px; border-radius: 50% }
+          .profile__image { width: 220px; height: 220px; margin: 0 auto 32px }
           .profile__info { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px }
           .profile__info li { margin: 0 }`,
     responsive: `@media (max-width: 768px) { .profile__image { width: 168px; height: 168px } }`,
@@ -387,18 +396,20 @@ export const PROFILES: Snippet[] = [
 
   profile({
     id: "arch",
-    name: "Arched portrait",
+    name: "Tall portrait",
+    photo: mat(LINE_ON_LIGHT, 16),
     tone: "light",
     html: root("arch", inner(media(img("800x1100")), content(PRE, HEAD, BIO, ACT))),
     css: `${COLS.css}
           .profile__media { width: 100%; max-width: 440px; justify-self: center }
-          .profile__image { aspect-ratio: 3 / 4; border-radius: 999px 999px 0 0 }`,
+          .profile__image { aspect-ratio: 3 / 4 }`,
     responsive: twoCol({ tablet: `.profile__media { max-width: 360px }` }).responsive,
   }),
 
   profile({
     id: "half",
     name: "Half-screen photo, dark",
+    photo: fade("right"),
     tone: "dark",
     btn: "accent",
     pad: "0",
@@ -411,6 +422,7 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "half-right",
     name: "Half-screen photo, light",
+    photo: fade("left"),
     tone: "light",
     pad: "0",
     padSm: "0",
@@ -424,6 +436,11 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "backdrop-card",
     name: "Card over a full-width photo",
+    photo: {
+      css: `/* Wash fading toward the card */
+        .profile__media::after { background: linear-gradient(to right, ${shade(0.05)}, ${shade(0.7)}) }`,
+      responsive: `@media (max-width: 768px) { .profile__media::after { background: ${shade(0.45)} } }`,
+    },
     tone: "card",
     bg: DARK_BG,
     wrapper: "position: relative; overflow: hidden",
@@ -450,7 +467,7 @@ export const PROFILES: Snippet[] = [
           .profile__quote { margin: 0 0 36px; color: ${DARK}; font-family: ${HEADING_FONT}; font-size: 34px; font-style: italic; line-height: 1.4 }
           .profile__quote::before { content: "“"; display: block; height: 44px; color: ${ACCENT}; font-size: 96px; font-style: normal; line-height: 1 }
           .profile__person { display: inline-flex; align-items: center; gap: 16px; margin-bottom: 36px; text-align: left }
-          .profile__image { width: 72px; height: 72px; border-radius: 50% }
+          .profile__image { width: 72px; height: 72px }
           .profile__name { margin: 0 0 2px; color: ${DARK}; font-size: 15px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase }
           .profile__role { margin: 0 }`,
     responsive: `@media (max-width: 768px) { .profile__quote { font-size: 24px } }`,
@@ -613,6 +630,11 @@ export const PROFILES: Snippet[] = [
   profile({
     id: "overlay",
     name: "Copy over a full-width photo",
+    photo: {
+      css: `/* Wash fading in toward the bottom */
+        .profile__media::after { background: linear-gradient(to bottom, ${shade(0.3)}, ${shade(0.85)}) }`,
+      responsive: "",
+    },
     tone: "dark",
     pad: "140px 20px",
     padSm: "96px 20px",

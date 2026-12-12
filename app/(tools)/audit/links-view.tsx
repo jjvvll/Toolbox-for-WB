@@ -43,9 +43,14 @@ const ICON = { dead: "✗", warn: "⚠", ok: "✓", pending: "…" };
 const ICON_CLASS = { dead: "text-red-600 dark:text-red-400", warn: "text-amber-600 dark:text-amber-400", ok: "text-emerald-600 dark:text-emerald-400", pending: "text-zinc-400" };
 
 function LinkLine({ d }: { d: Shown }) {
+  const isDead = d.state === "dead" && !d.placeholder;
   return (
-    <div>
-      <span className={`mr-1 font-medium ${ICON_CLASS[d.state]}`}>{ICON[d.state]}</span>
+    <div className={isDead ? "-mx-2 rounded-lg border-l-4 border-red-600 bg-red-50 px-2 py-1 dark:bg-red-500/10" : undefined}>
+      {isDead ? (
+        <span className="mr-1.5 rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">✗ DEAD LINK 404</span>
+      ) : (
+        <span className={`mr-1 font-medium ${ICON_CLASS[d.state]}`}>{ICON[d.state]}</span>
+      )}
       <CompLabel comp={d.comp} />
       <b>{d.text}</b>
       {d.href && (
@@ -192,9 +197,11 @@ export function DeadLinksView({ store, state, onJump }: { store: AuditStore; sta
       </div>
       <p className="text-xs text-zinc-500">
         Links are checked automatically after each audit (a HEAD request, then GET; each gives up after 15 seconds). Only a 404 counts as dead.
+        Links in the Properties Grid element are not checked.
         Social links left at a template default (facebook.com, instagram.com/username …) are flagged as “default social link”: the client&apos;s profile was never put in.
-        X, YouTube and Pinterest profiles are checked for real; Facebook, Instagram, LinkedIn and TikTok hide profiles from automatic checks, so those are “check by hand”.
-        Every other answer (server errors, sites refusing automatic checks, timeouts) and empty or malformed links and buttons with no action are marked “check by hand”,
+        X, YouTube, LinkedIn and Pinterest profiles are checked for real, TikTok through its embed API. Facebook, Instagram and Threads links, and links a site refused or
+        didn&apos;t answer, are opened again in a real browser (Chrome on this computer; not available on the hosted site) and judged by what the page says.
+        Whatever is still unclear after that (login walls, bot checks, LinkedIn’s code 999, server errors, timeouts) and empty or malformed links and buttons with no action are marked “check by hand”,
         since they can&apos;t be confirmed automatically.
       </p>
 

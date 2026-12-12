@@ -366,9 +366,13 @@ export class AuditStore {
       } finally {
         gate.active--;
       }
-      if (check.status !== 429 || attempt >= 4) break;
+      if (check.status !== 429 || attempt >= 4 || (check.second && check.second.verdict !== "unknown")) break;
       gate.until = Math.max(gate.until, Date.now() + Math.min(30, check.retryAfter ?? 5 * (attempt + 1)) * 1000);
     }
+    // A second opinion (a real browser, or TikTok's embed API) settles what the plain request couldn't.
+    const second = check.second;
+    if (second?.verdict === "missing") return { state: "dead", code: second.status === 410 ? 410 : 404, note: second.note };
+    if (second?.verdict === "ok") return { state: "ok", code: second.status || 200, note: second.note };
     if (check.error) return { state: "warn", code: 0, note: check.error === "timeout" ? "timed out" : check.error === "blocked" ? "not a public address" : "could not connect" };
     const c = check.status;
     const network = socialNetwork(url);

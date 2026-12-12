@@ -160,7 +160,7 @@ function build(layout: Layout, lookId: P.Look): Snippet {
   const mark = tone === "card" ? ink : ACCENT;
   const solid = tone === "card" ? { bg: ink, text: inverse } : { bg: ACCENT, text: LIGHT };
   const btn = lookId === "normal" && layout.filled ? "accent" : look.btn;
-  const round = extra.radius ? `; border-radius: ${extra.radius}` : "";
+  const round = "";
   const has = (name: string) => html.includes(`content-block__${name}`);
   const rules = [
     // `hidden` would turn the section into a scrolling box, which stops anything inside
@@ -833,7 +833,7 @@ const IMAGE_LAYOUTS: Layout[] = [
       .content-block__entry { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(0, 340px); column-gap: 40px }
       .content-block__date { margin: 0; color: ${ink}; font-family: ${HEADING_FONT}; font-size: 24px; line-height: 1.3 }
       .content-block__body { position: relative; padding: 0 0 56px 48px; border-left: 1px solid ${line} }
-      .content-block__body::before { content: ""; position: absolute; left: -6px; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: ${mark} }
+      .content-block__body::before { content: ""; position: absolute; left: -6px; top: 8px; width: 11px; height: 11px; background: ${mark} }
       .content-block__media { padding-bottom: 56px }
       .content-block__entry:last-child .content-block__body, .content-block__entry:last-child .content-block__media { padding-bottom: 0 }
       .content-block__image { aspect-ratio: 3 / 2${round} }`,
@@ -1030,8 +1030,7 @@ const VIDEO_LAYOUTS: Layout[] = [
     filled: true,
     html: root("reel-phone", inner(body(PRE, HEAD, TEXT, MORE, ACT), part("phone")(video("tall")))),
     css: () => `.content-block__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center; gap: 96px; max-width: 1040px; margin-inline: auto }
-      .content-block__phone { padding: 12px; border-radius: 44px; background: ${DARK_BG}; box-shadow: 0 30px 70px ${shade(0.3)} }
-      .content-block__phone .content-block__video { border-radius: 32px }`,
+      .content-block__phone { padding: 12px; background: ${DARK_BG}; box-shadow: 0 30px 70px ${shade(0.3)} }`,
     responsive: `@media (max-width: 992px) { .content-block__inner { grid-template-columns: 1fr; gap: 48px } .content-block__phone { order: -1; width: 100%; max-width: 320px; margin-inline: auto } }`,
   },
 

@@ -21,6 +21,7 @@ import {
   wrap,
   type Snippet,
 } from "./shared";
+import { fade } from "./photo";
 
 // =====================================================================
 // Openings
@@ -36,12 +37,6 @@ const BUTTONS = wrap(
   "buttons",
   O.button("outline", "Find A Home", O.FIND),
   O.button("filled", "Sell A Home", O.SELL),
-);
-const LINKS = wrap(
-  "div",
-  "buttons",
-  O.button("line", "Find A Home", O.FIND),
-  O.button("line", "Sell A Home", O.SELL),
 );
 
 /** Even lines in a title that wraps. Left off titles with rules drawn around them. */
@@ -76,11 +71,11 @@ function luxText(options: LuxText = {}): string {
   return rules.join("\n");
 }
 
-function luxButtons(options: { ink?: string; on?: string; align?: "center" | "flex-start"; stack?: boolean } = {}): string {
+function luxButtons(options: { ink?: string; on?: string; align?: "center" | "flex-start" | "flex-end"; stack?: boolean } = {}): string {
   const { ink = LIGHT, on = DARK, align = "center", stack = false } = options;
   return [
     `/* Buttons */`,
-    `.opening-button { padding: 16px 30px; margin-inline: ${stack ? "0" : "8px"} !important; border: 1px solid ${ink}; font-size: 12px; font-weight: 500 !important; letter-spacing: 4px; transition: 0.5s ease }`,
+    `.opening-button { margin-inline: ${stack ? "0" : "8px"} !important }`,
     `.opening-button::before, .opening-button::after { display: none }`,
     `.opening-button--outline { background-color: transparent !important; color: ${ink} !important; border-color: ${ink} !important }`,
     `.opening-button--outline:hover { background-color: ${ink} !important; color: ${on} !important }`,
@@ -93,19 +88,6 @@ function luxButtons(options: { ink?: string; on?: string; align?: "center" | "fl
          .buttons a { width: 220px !important; text-decoration: none !important; text-decoration-color: transparent !important }
          @media (max-width: 768px) { .buttons { flex-direction: column; gap: 12px } .buttons a { width: 100% !important; margin-inline: 0 !important } }`,
   ].join("\n");
-}
-
-/** Text links, each followed by a short rule that lengthens on hover. */
-function luxLinks(align: "center" | "flex-start" | "flex-end" = "flex-start"): string {
-  return `/* Buttons */
-    .opening-button--line { min-width: 0; margin: 0 !important; padding: 6px 0; background-color: transparent !important; border: 0 !important; color: ${LIGHT} !important; font-size: 12px; font-weight: 500 !important; letter-spacing: 4px; transition: 0.5s ease }
-    .opening-button--line::before, .opening-button--line::after { display: none }
-    .opening-button--line .lp-btn__content { display: inline-flex; align-items: center; gap: 14px }
-    .opening-button--line .lp-btn__content::after { content: ""; width: 36px; height: 1px; background: ${ACCENT}; transition: width 0.5s ease }
-    .opening-button--line:hover .lp-btn__content::after { width: 64px }
-    .buttons { display: flex !important; flex-wrap: wrap; justify-content: ${align} !important; gap: 16px 44px }
-    .buttons a { text-decoration: none !important; text-decoration-color: transparent !important }
-    @media (max-width: 768px) { .buttons { justify-content: center !important } }`;
 }
 
 export const LUXURY_OPENINGS: Snippet[] = [
@@ -124,7 +106,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
     "Ringed crest",
     box("hero-copy hero-copy--crest", O.logo("300x300"), O.PRE, O.TITLE, O.SUB, BUTTONS),
     O.centered("crest", "880px"),
-    `.agent-logo { display: block; width: 124px; height: 124px; margin: 0 auto 34px; padding: 6px; border: 1px solid ${ACCENT}; border-radius: 50%; outline: 1px solid ${LIGHT}; outline-offset: 7px; object-fit: cover }
+    `.agent-logo { display: block; width: 124px; height: 124px; margin: 0 auto 34px; padding: 6px; border: 1px solid ${ACCENT}; outline: 1px solid ${LIGHT}; outline-offset: 7px; object-fit: cover }
      @media (max-width: 768px) { .agent-logo { width: 100px; height: 100px } }`,
     luxText({ title: "52px" }),
     luxButtons(),
@@ -140,7 +122,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
         O.SUB,
         O.TITLE,
         `<p class="hero-meta">Brokerage Name <span aria-hidden="true">—</span> Est. 0000</p>`,
-        LINKS,
+        BUTTONS,
       ),
     ),
     O.wide("editorial", "left"),
@@ -154,7 +136,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
      .hero-meta { display: flex; align-items: center; gap: 16px; margin: 0 0 38px; color: ${LIGHT}; font-size: 11px; letter-spacing: 6px; text-transform: uppercase }
      .hero-meta span { width: 28px; height: 1px; background: ${LIGHT}; font-size: 0; line-height: 0; overflow: hidden }
      @media (max-width: 768px) { .hero-meta { justify-content: center; gap: 10px; font-size: 10px; letter-spacing: 3px } .hero-meta span { width: 16px } }`,
-    luxLinks(),
+    luxButtons({ align: "flex-start" }),
   ),
 
   O.opening(
@@ -251,21 +233,21 @@ export const LUXURY_OPENINGS: Snippet[] = [
   O.opening(
     "lux-letterhead",
     "Letterhead",
-    box("hero-copy hero-copy--letterhead", O.logo("360x120"), box("hero-copy__row", O.SUB, LINKS)),
+    box("hero-copy hero-copy--letterhead", O.logo("360x120"), box("hero-copy__row", O.SUB, BUTTONS)),
     `.hero-copy--letterhead { max-width: 1100px; margin-inline: auto; padding-inline: 20px; text-align: center }
      .agent-logo { display: block; width: 320px; max-width: 70%; height: auto; margin: 0 auto 38px }
      .hero-copy__row { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding-top: 30px; border-top: 1px solid ${LIGHT}; text-align: left }
      @media (max-width: 768px) { .hero-copy__row { flex-direction: column; gap: 24px; text-align: center } }`,
     luxText({ pre: false, title: false }),
     `.hero-subtitle { margin: 0 }`,
-    luxLinks("flex-end"),
+    luxButtons({ align: "flex-end" }),
   ),
 
   O.opening(
     "lux-arch",
-    "Inside an arch",
+    "Inside a tall frame",
     box("hero-copy hero-copy--arch", O.PRE, O.TITLE, DIAMOND, O.SUB, BUTTONS),
-    `.hero-copy--arch { max-width: 500px; margin-inline: auto; padding: 96px 44px 52px; border: 1px solid ${LIGHT}; border-radius: 999px 999px 0 0; text-align: center }
+    `.hero-copy--arch { max-width: 500px; margin-inline: auto; padding: 96px 44px 52px; border: 1px solid ${LIGHT}; text-align: center }
      @media (max-width: 768px) { .hero-copy--arch { max-width: 340px; padding: 80px 26px 40px } }`,
     luxText({ title: "42px", titleSm: "28px", gap: "24px" }),
     `.hero-title { letter-spacing: 4px }`,
@@ -294,14 +276,14 @@ export const LUXURY_OPENINGS: Snippet[] = [
       "hero-copy hero-copy--wordmark",
       O.TITLE,
       `<p class="hero-statement">Your Tagline Goes Here</p>`,
-      LINKS,
+      BUTTONS,
     ),
     O.centered("wordmark", "900px"),
     luxText({ pre: false, sub: false, title: "15px", titleSm: "13px", gap: "30px" }),
     `.hero-title { font-weight: 400 !important; letter-spacing: 12px }
      .hero-statement { margin: 0 0 40px; color: ${LIGHT}; font-family: ${HEADING_FONT}; font-size: 56px; font-style: italic; font-weight: 300; line-height: 1.2; letter-spacing: 1px }
      @media (max-width: 768px) { .hero-title { letter-spacing: 8px } .hero-statement { font-size: 32px } }`,
-    luxLinks("center"),
+    luxButtons({ align: "center" }),
   ),
 
   O.opening(
@@ -351,7 +333,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
   O.opening(
     "lux-italic",
     "Italic name, brokerage below",
-    box("hero-copy hero-copy--italic", O.TITLE, O.PRE, O.SUB, LINKS),
+    box("hero-copy hero-copy--italic", O.TITLE, O.PRE, O.SUB, BUTTONS),
     O.centered("italic", "980px"),
     luxText({ title: "88px", titleSm: "48px", gap: "22px" }),
     `.hero-title { font-style: italic; letter-spacing: 0; text-transform: none !important }
@@ -360,7 +342,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
      .hero-subtitle { font-family: ${BODY_FONT}; font-size: 16px; font-style: normal }
      @media (max-width: 768px) { .hero-pretitle { gap: 12px } .hero-pretitle::before, .hero-pretitle::after { width: 28px } }`,
     BALANCE,
-    luxLinks("center"),
+    luxButtons({ align: "center" }),
   ),
 
   O.opening(
@@ -370,7 +352,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
       "hero-copy hero-copy--masthead",
       `<p class="hero-meta"><span>Est. 0000</span> <span>Brokerage Name</span> <span>City, State</span></p>`,
       O.TITLE,
-      box("hero-copy__row", O.SUB, LINKS),
+      box("hero-copy__row", O.SUB, BUTTONS),
     ),
     `.hero-copy--masthead { max-width: 1140px; margin-inline: auto; padding-inline: 20px; text-align: center }
      .hero-meta { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; margin: 0; padding: 16px 0; border-block: 1px solid ${LIGHT}; color: ${LIGHT}; font-size: 11px; letter-spacing: 5px; text-transform: uppercase }
@@ -383,7 +365,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
      .hero-subtitle { margin: 0 }
      @media (max-width: 768px) { .hero-title { padding: 26px 0; letter-spacing: 2px } }`,
     BALANCE,
-    luxLinks("flex-end"),
+    luxButtons({ align: "flex-end" }),
   ),
 
   O.opening(
@@ -392,7 +374,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
     box(
       "hero-copy hero-copy--ribbon",
       box("hero-copy__lead", O.PRE, O.TITLE),
-      box("hero-copy__aside", O.SUB, LINKS),
+      box("hero-copy__aside", O.SUB, BUTTONS),
     ),
     `.hero-copy--ribbon { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 64px; width: 100vw; margin-left: calc(50% - 50vw); padding: 52px max(20px, calc(50vw - 535px)); background: ${shade(0.7)}; border-block: 1px solid ${ACCENT}; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-align: left }
      .hero-copy__aside { padding-left: 64px; border-left: 1px solid ${LINE_ON_DARK} }
@@ -400,21 +382,21 @@ export const LUXURY_OPENINGS: Snippet[] = [
     luxText({ title: "46px" }),
     `.hero-title { margin: 0 }
      .hero-subtitle { margin-bottom: 22px }`,
-    luxLinks(),
+    luxButtons({ align: "flex-start" }),
     `@media (max-width: 992px) { .buttons { justify-content: center !important } }`,
   ),
 
   O.opening(
     "lux-vertical",
     "Between fading vertical lines",
-    box("hero-copy hero-copy--vertical", O.PRE, O.TITLE, O.SUB, LINKS),
+    box("hero-copy hero-copy--vertical", O.PRE, O.TITLE, O.SUB, BUTTONS),
     O.centered("vertical", "920px"),
     `.hero-copy--vertical::before, .hero-copy--vertical::after { content: ""; display: block; width: 1px; height: 84px; margin: 0 auto 32px; background: linear-gradient(to bottom, transparent, ${LIGHT}) }
      .hero-copy--vertical::after { margin: 36px auto 0; background: linear-gradient(to top, transparent, ${LIGHT}) }
      @media (max-width: 768px) { .hero-copy--vertical::before, .hero-copy--vertical::after { height: 56px } }`,
     luxText({ title: "60px" }),
     BALANCE,
-    luxLinks("center"),
+    luxButtons({ align: "center" }),
   ),
 
   O.opening(
@@ -424,7 +406,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
       "hero-copy hero-copy--staggered",
       O.PRE,
       `<h2 class="hero-title"><span class="hero-title__first">%FIRST%</span> <span class="hero-title__last">Name</span></h2>`,
-      box("hero-copy__body", O.SUB, LINKS),
+      box("hero-copy__body", O.SUB, BUTTONS),
     ),
     O.wide("staggered", "left"),
     luxText({ title: "92px", titleSm: "36px", gap: "30px" }),
@@ -437,7 +419,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
       "staggered",
       `.hero-title__last { padding-left: 0 } .hero-copy__body { padding: 26px 0 0 } .hero-copy__body::before { top: 0; left: calc(50% - 32px); width: 64px }`,
     ),
-    luxLinks(),
+    luxButtons({ align: "flex-start" }),
   ),
 
   O.opening(
@@ -467,10 +449,10 @@ export const LUXURY_OPENINGS: Snippet[] = [
 
   O.opening(
     "lux-ring",
-    "Inside a double ring",
-    box("hero-copy hero-copy--ring", box("hero-copy__ring", O.PRE, O.TITLE, O.SUB), LINKS),
+    "Inside a double frame",
+    box("hero-copy hero-copy--ring", box("hero-copy__ring", O.PRE, O.TITLE, O.SUB), BUTTONS),
     O.centered("ring", "720px"),
-    `.hero-copy__ring { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 390px; max-width: 100%; min-height: 390px; margin: 0 auto 36px; padding: 44px; border: 1px solid ${LIGHT}; border-radius: 50%; outline: 1px solid ${LINE_ON_DARK}; outline-offset: -12px }
+    `.hero-copy__ring { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 390px; max-width: 100%; min-height: 390px; margin: 0 auto 36px; padding: 44px; border: 1px solid ${LIGHT}; outline: 1px solid ${LINE_ON_DARK}; outline-offset: -12px }
      @media (max-width: 768px) { .hero-copy__ring { width: 100%; max-width: 320px; min-height: 0; aspect-ratio: 1 / 1; margin-bottom: 28px; padding: 32px } }`,
     luxText({ title: "40px", titleSm: "27px", gap: "16px" }),
     `.hero-pretitle { font-size: 10px; letter-spacing: 5px }
@@ -478,7 +460,7 @@ export const LUXURY_OPENINGS: Snippet[] = [
      .hero-subtitle { margin: 0; font-size: 18px }
      @media (max-width: 768px) { .hero-pretitle { letter-spacing: 3px } .hero-subtitle { font-size: 16px } }`,
     BALANCE,
-    luxLinks("center"),
+    luxButtons({ align: "center" }),
   ),
 
   O.opening(
@@ -618,7 +600,7 @@ export const LUXURY_PROFILES: Snippet[] = [
     tone: "light",
     html: P.root("lux-crest", P.inner(P.img("600x600"), P.PRE, P.HEAD, DIVIDER, P.BIO, P.ACT)),
     css: `.profile__inner { max-width: 760px; margin-inline: auto; text-align: center }
-          .profile__image { width: 208px; height: 208px; margin: 0 auto 40px; padding: 8px; border: 1px solid ${ACCENT}; border-radius: 50% }
+          .profile__image { width: 208px; height: 208px; margin: 0 auto 40px; padding: 8px; border: 1px solid ${ACCENT} }
           ${divider(LINE_ON_LIGHT, "center")}`,
     responsive: `@media (max-width: 768px) { .profile__image { width: 168px; height: 168px } }`,
   }),
@@ -676,13 +658,13 @@ export const LUXURY_PROFILES: Snippet[] = [
 
   lux({
     id: "lux-arch",
-    name: "Arch with an outline",
+    name: "Tall portrait with an outline",
     tone: "light",
     html: P.root("lux-arch", P.inner(P.media(P.img("800x1100")), P.content(P.NAME, P.ROLE, DIVIDER, P.BIO, P.ACT))),
     css: `${COLS.css}
           .profile__media { position: relative; width: 100%; max-width: 420px; margin: 14px; justify-self: center }
-          .profile__media::before { content: ""; position: absolute; inset: -14px; border: 1px solid ${ACCENT}; border-radius: 999px 999px 0 0 }
-          .profile__image { position: relative; aspect-ratio: 3 / 4; border-radius: 999px 999px 0 0 }
+          .profile__media::before { content: ""; position: absolute; inset: -14px; border: 1px solid ${ACCENT} }
+          .profile__image { position: relative; aspect-ratio: 3 / 4 }
           ${divider(LINE_ON_LIGHT, "flex-start")}`,
     responsive: `${P.twoCol({ tablet: `.profile__media { width: calc(100% - 28px); max-width: 340px }` }).responsive}
           ${CENTER_DIVIDER_ON_PHONES}`,
@@ -691,6 +673,7 @@ export const LUXURY_PROFILES: Snippet[] = [
   lux({
     id: "lux-half",
     name: "Half-screen photo with side rule",
+    photo: fade("right"),
     tone: "dark",
     pad: "0",
     padSm: "0",
@@ -723,7 +706,7 @@ export const LUXURY_PROFILES: Snippet[] = [
     css: `.profile__inner { max-width: 900px; margin-inline: auto; text-align: center }
           .profile__quote { margin: 0 0 40px; padding: 44px 0; border-block: 1px solid ${LINE_ON_DARK}; color: ${LIGHT}; font-family: ${HEADING_FONT}; font-size: 38px; font-style: italic; font-weight: 300; line-height: 1.4 }
           .profile__person { display: inline-flex; align-items: center; gap: 20px; margin-bottom: 40px; text-align: left }
-          .profile__image { width: 84px; height: 84px; padding: 4px; border: 1px solid ${ACCENT}; border-radius: 50% }
+          .profile__image { width: 84px; height: 84px; padding: 4px; border: 1px solid ${ACCENT} }
           ${signature(LIGHT)}
           .profile__signature { margin: 0 0 2px; font-size: 26px }
           .profile__role { margin: 0 }`,
@@ -740,7 +723,7 @@ export const LUXURY_PROFILES: Snippet[] = [
       box("profile__card", P.img("600x800"), P.NAME, P.ROLE, DIVIDER, P.INFO, P.ACT),
     ),
     css: `.profile__card { max-width: 540px; margin-inline: auto; padding: 64px 52px 60px; background: ${CARD}; outline: 1px solid ${CARD_TEXT}; outline-offset: -12px; box-shadow: 0 30px 70px ${shade(0.25)}; text-align: center }
-          .profile__image { width: 168px; height: 216px; margin: 0 auto 32px; border-radius: 50% }
+          .profile__image { width: 168px; height: 216px; margin: 0 auto 32px }
           ${divider(CARD_TEXT, "center")}
           .profile__info { letter-spacing: 1px }`,
     responsive: `@media (max-width: 768px) { .profile__card { padding: 52px 28px 48px } }`,
@@ -763,7 +746,7 @@ export const LUXURY_PROFILES: Snippet[] = [
       ),
     ),
     css: `.profile__inner { max-width: 760px; margin-inline: auto; padding: 72px 64px; border: 1px solid ${LINE_ON_LIGHT}; text-align: center }
-          .profile__image { width: 96px; height: 96px; margin: 0 auto 28px; border-radius: 50% }
+          .profile__image { width: 96px; height: 96px; margin: 0 auto 28px }
           ${lead(DARK)}
           .profile__lead { font-size: 28px }
           ${signature(DARK)}
@@ -915,15 +898,15 @@ export const LUXURY_PROFILES: Snippet[] = [
 
   lux({
     id: "lux-cameo",
-    name: "Oval cameo with crossed rings",
+    name: "Portrait with crossed frames",
     tone: "dark",
     html: P.root("lux-cameo", P.inner(P.media(P.img()), P.content(P.PRE, P.HEAD, LEAD, P.BIO, P.ACT))),
     css: `${COLS_REVERSED.css}
           ${BALANCE_HEAD}
           .profile__media { position: relative; width: 100%; max-width: 360px; margin: 40px auto }
-          .profile__media::before, .profile__media::after { content: ""; position: absolute; inset: -14px; border: 1px solid ${ACCENT}; border-radius: 50%; transform: rotate(14deg); pointer-events: none }
+          .profile__media::before, .profile__media::after { content: ""; position: absolute; inset: -14px; border: 1px solid ${ACCENT}; transform: rotate(14deg); pointer-events: none }
           .profile__media::after { border-color: ${LINE_ON_DARK}; transform: rotate(-14deg) }
-          .profile__image { aspect-ratio: 3 / 4; border-radius: 50% }
+          .profile__image { aspect-ratio: 3 / 4 }
           ${lead(LIGHT)}`,
     // The rings are turned, so they reach past the oval: on small phones it shrinks to keep them on screen.
     responsive: `${P.twoCol({ tablet: `.profile__media { max-width: 290px; margin: 48px auto 24px; order: 0 }` }).responsive}

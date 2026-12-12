@@ -18,6 +18,7 @@ import {
   wrap,
   type Snippet,
 } from "./shared";
+import { blockBehind } from "./photo";
 
 // =====================================================================
 // Headings
@@ -92,7 +93,7 @@ function boldButtons(options: BoldButtons = {}): string {
   const { ink = LIGHT, on = DARK, solid = ACCENT, solidText = LIGHT, align = "center", stack = false, width = "240px" } = options;
   return [
     `/* Buttons */`,
-    `.opening-button { padding: 18px 26px; margin: 0 !important; border: 3px solid ${ink}; font-size: 14px; font-weight: 700 !important; letter-spacing: 2px; transition: 0.2s ease }`,
+    `.opening-button { margin: 0 !important }`,
     `.opening-button::before, .opening-button::after { display: none }`,
     `.opening-button--filled { background-color: ${solid} !important; color: ${solidText} !important; border-color: ${solid} !important }`,
     `.opening-button--filled:hover { background-color: transparent !important; color: ${ink} !important; border-color: ${ink} !important }`,
@@ -280,6 +281,7 @@ export const BOLD_PROFILES: Snippet[] = [
   bold({
     id: "bold-bar",
     name: "Thick bar beside the copy, dark",
+    photo: blockBehind(ACCENT),
     tone: "dark",
     html: P.root("bold-bar", P.inner(P.media(P.img()), P.content(P.NAME, P.ROLE, P.BIO, P.INFO, P.ACT))),
     css: `${P.COLS_REVERSED.css}
