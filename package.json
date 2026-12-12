@@ -25,7 +25,7 @@
     "imagetracerjs": "^1.2.6",
     "jszip": "^3.10.2",
     "mediabunny": "^1.61.3",
-    "next": "16.4.3",
+    "next": "16.5.1",
     "pdfjs-dist": "^6.4.299",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -39,7 +39,7 @@
     "@types/react-dom": "^19",
     "@types/turndown": "^5.0.6",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.1",
     "monaco-editor": "^0.57.0",
     "tailwindcss": "^4",
     "typescript": "^5"
