@@ -148,6 +148,19 @@ export const TOOLS: Tool[] = [
     ),
   },
   {
+    name: "Theme Sets",
+    group: "site",
+    description: "Compare gallery menu styles with the original, with a matching heading and profile for each.",
+    href: "/themes",
+    jp: "テーマ",
+    icon: (
+      <Icon>
+        <rect x="3" y="3" width="18" height="6" rx="1.5" />
+        <path d="M3 13h4.5v8H3zM9.75 13h4.5v8h-4.5zM16.5 13H21v8h-4.5z" />
+      </Icon>
+    ),
+  },
+  {
     name: "Audit",
     group: "site",
     description: "SEO, broken pages, dead links, spelling, and site-wide search for links, words, colors and letter case on LP sites.",

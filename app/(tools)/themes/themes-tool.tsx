@@ -1,0 +1,346 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import CopyButton from "@/components/copy-button";
+import PreviewFrame, { useElementWidth } from "@/components/preview-frame";
+import { subscribeClientData } from "@/lib/active-client";
+import { paletteKey } from "../color-palette/lib/saved-root";
+import Modal from "../notes/modal";
+import { buildPreviewDoc, readTheme, type PreviewTheme } from "../sections/lib/preview";
+import { SITE_TEMPLATES, siteTemplateOf, type SiteTemplate } from "../sections/lib/template";
+import { GROUP_LABELS, loadThemeData, type Design, type GroupId, type ThemeData } from "./lib/data";
+import { SCREEN_HEIGHT, buildGalleryDoc } from "./lib/preview";
+
+type Part = "gallery" | "heading" | "profile";
+const PARTS: { id: Part; label: string }[] = [
+  { id: "gallery", label: "Gallery menu" },
+  { id: "heading", label: "Heading" },
+  { id: "profile", label: "Profile" },
+];
+
+/** Widths the previews are laid out at. Cards always show the desktop layout, scaled down. */
+const VIEWPORTS = { desktop: 1280, tablet: 820, mobile: 390 } as const;
+type Device = keyof typeof VIEWPORTS;
+
+/** The untouched gallery menu, shown first so there's something to compare against. */
+const ORIGINAL: Design = { id: "original", name: "Original", gallery: "" };
+
+function readSavedPalette() {
+  try {
+    return localStorage.getItem(paletteKey());
+  } catch {
+    return null;
+  }
+}
+
+const chip = (active: boolean) => `manga-chip${active ? " manga-chip-on" : ""}`;
+
+function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
+      <span className="manga-label w-24 shrink-0 text-center">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** The HTML a part is pasted with; the gallery menu already exists on the site. */
+const htmlOf = (data: ThemeData, part: Part) =>
+  part === "heading" ? data.headingHtml : part === "profile" ? data.profileHtml : null;
+
+function buildDoc(
+  data: ThemeData,
+  design: Design,
+  part: Part,
+  theme: PreviewTheme,
+  template: SiteTemplate,
+  scrolls = false,
+) {
+  if (part === "gallery") return buildGalleryDoc(data.original, design.gallery, theme, scrolls);
+  const kind = part === "heading" ? "opening" : "profile";
+  return buildPreviewDoc(kind, htmlOf(data, part)!, design[part] ?? "", theme, template);
+}
+
+export default function ThemesTool() {
+  // Until a template is picked, it follows the one saved in the palette tool.
+  const [templatePick, setTemplatePick] = useState<SiteTemplate | null>(null);
+  const [part, setPart] = useState<Part>("gallery");
+  const [groupId, setGroupId] = useState<GroupId>("styles");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{ template: SiteTemplate; data: ThemeData } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const savedPalette = useSyncExternalStore(subscribeClientData, readSavedPalette, () => null);
+  const theme = useMemo(() => readTheme(savedPalette), [savedPalette]);
+  const template = templatePick ?? siteTemplateOf(theme.templateLabel);
+
+  useEffect(() => {
+    let current = true;
+    loadThemeData(template).then(
+      (data) => {
+        if (!current) return;
+        setLoaded({ template, data });
+        setFailed(false);
+      },
+      () => current && setFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [template]);
+
+  const data = loaded?.template === template ? loaded.data : null;
+  // Logo designs only change the gallery menu, so they're left out for headings and profiles.
+  const groups = data?.groups.filter((g) => part === "gallery" || g.designs[0]?.[part]) ?? [];
+  const group = groups.find((g) => g.id === groupId) ?? groups[0];
+  const designs = group ? (part === "gallery" ? [ORIGINAL, ...group.designs] : group.designs) : [];
+  const open = designs.find((d) => d.id === openId) ?? null;
+
+  return (
+    <div className="mt-8 flex flex-col gap-5">
+      <div className="glass-panel flex flex-col gap-3 p-4">
+        <FilterRow label="Template">
+          {SITE_TEMPLATES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={template === t.id}
+              onClick={() => {
+                setTemplatePick(t.id);
+                setOpenId(null);
+              }}
+              className={chip(template === t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </FilterRow>
+        <FilterRow label="Show">
+          {PARTS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={part === p.id}
+              onClick={() => setPart(p.id)}
+              className={chip(part === p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </FilterRow>
+        <FilterRow label="Set">
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={group?.id === g.id}
+              onClick={() => setGroupId(g.id)}
+              className={chip(group?.id === g.id)}
+            >
+              {GROUP_LABELS[g.id]} <span className="font-normal opacity-70">{g.designs.length}</span>
+            </button>
+          ))}
+        </FilterRow>
+      </div>
+
+      {!theme.fromPalette && (
+        <p className="text-sm text-zinc-500">
+          Showing sample colors. Save a palette in the Color Palette tool to see yours.
+        </p>
+      )}
+      {!data ? (
+        <p className="text-sm text-zinc-500">
+          {failed ? "Couldn't load the designs. Reload the page to try again." : "Loading designs…"}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+          {designs.map((design) => (
+            <Card
+              key={`${template}-${part}-${group!.id}-${design.id}`}
+              data={data}
+              design={design}
+              part={part}
+              theme={theme}
+              template={template}
+              onOpen={() => setOpenId(design.id)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {data && open && (
+        <Detail
+          key={open.id}
+          data={data}
+          design={open}
+          first={part}
+          theme={theme}
+          template={template}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+type PreviewProps = {
+  data: ThemeData;
+  design: Design;
+  theme: PreviewTheme;
+  template: SiteTemplate;
+};
+
+function Card({ data, design, part, theme, template, onOpen }: PreviewProps & { part: Part; onOpen: () => void }) {
+  const [ref, width] = useElementWidth<HTMLDivElement>();
+  const [near, setNear] = useState(false);
+
+  // Previews are only built once their card is close to the screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    const observer = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && setNear(true),
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [near, ref]);
+
+  const doc = useMemo(
+    () => (near ? buildDoc(data, design, part, theme, template) : null),
+    [near, data, design, part, theme, template],
+  );
+  const html = htmlOf(data, part);
+  const css = design[part];
+
+  return (
+    <li className="manga-panel flex flex-col overflow-hidden">
+      <div ref={ref} className="manga-tone relative bg-[var(--paper)]">
+        {doc && width > 0 ? (
+          <PreviewFrame doc={doc} viewport={VIEWPORTS.desktop} width={width} title={design.name} />
+        ) : (
+          <div className="h-60" />
+        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open ${design.name}`}
+          className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
+        />
+      </div>
+      <div className="flex items-center gap-2 border-t-[3px] border-[var(--ink)] p-3">
+        <p className="mr-auto min-w-0 truncate text-sm font-bold">{design.name}</p>
+        {html && <CopyButton text={html} label="Copy HTML" />}
+        {css && <CopyButton text={css} label="Copy CSS" />}
+      </div>
+    </li>
+  );
+}
+
+/** One design with its whole set: the gallery menu, and the heading and profile that match it. */
+function Detail({ data, design, first, theme, template, onClose }: PreviewProps & { first: Part; onClose: () => void }) {
+  const [part, setPart] = useState<Part>(first);
+  const [device, setDevice] = useState<Device>("desktop");
+  const [original, setOriginal] = useState(false);
+  const [scrolls, setScrolls] = useState(false);
+  const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>();
+  const isGallery = part === "gallery";
+  const shown = original ? ORIGINAL : design;
+  const scrolling = isGallery && scrolls;
+  const doc = useMemo(
+    () => buildDoc(data, shown, part, theme, template, scrolling),
+    [data, shown, part, theme, template, scrolling],
+  );
+  const parts = PARTS.filter((p) => design[p.id]);
+
+  return (
+    <Modal onClose={onClose} label={design.name} className="max-w-7xl">
+      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3">
+        <h2 className="mr-auto">{design.name}</h2>
+        {parts.length > 1 &&
+          parts.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={part === p.id}
+              onClick={() => setPart(p.id)}
+              className={chip(part === p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
+        {isGallery && design.id !== ORIGINAL.id && (
+          <button type="button" aria-pressed={original} onClick={() => setOriginal(!original)} className={chip(original)}>
+            Show original
+          </button>
+        )}
+        {isGallery && (
+          <button type="button" aria-pressed={scrolls} onClick={() => setScrolls(!scrolls)} className={chip(scrolls)}>
+            Scroll effects
+          </button>
+        )}
+        {(Object.keys(VIEWPORTS) as Device[]).map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={device === d}
+            onClick={() => setDevice(d)}
+            className={`${chip(device === d)} capitalize`}
+          >
+            {d}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="ml-1 border-2 border-[var(--ink)] bg-[var(--ink)] px-2 py-0.5 font-bold text-white hover:bg-[var(--yellow)] hover:text-[var(--ink)]"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={stageRef} className="bg-zinc-100">
+          {stageWidth > 0 && (
+            <PreviewFrame
+              // A fresh frame when it changes between growing and scrolling.
+              key={String(scrolling)}
+              doc={doc}
+              viewport={VIEWPORTS[device]}
+              width={stageWidth}
+              screenHeight={scrolling ? SCREEN_HEIGHT : undefined}
+              title={`${design.name} preview`}
+              interactive
+            />
+          )}
+        </div>
+        <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-2">
+          {parts.map((p) => {
+            const html = htmlOf(data, p.id);
+            return (
+              <div key={p.id} className="flex min-w-0 flex-col gap-3">
+                {html && <CodeBlock label={`${p.label} HTML`} code={html} />}
+                <CodeBlock label={`${p.label} CSS`} code={design[p.id]!} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function CodeBlock({ label, code }: { label: string; code: string }) {
+  return (
+    <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-200">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2">
+        <span className="text-xs font-medium tracking-wide text-zinc-500">{label}</span>
+        <CopyButton text={code} label={`Copy ${label}`} />
+      </div>
+      <pre className="max-h-72 overflow-auto p-3 text-xs leading-relaxed">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
