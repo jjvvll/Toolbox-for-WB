@@ -5,7 +5,7 @@
 //
 // Run it again after changing anything in that folder.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const source = process.argv[2] ?? join(import.meta.dirname, "..", "..", "LP");
@@ -34,6 +34,7 @@ const GROUPS = [
   { id: "middle", dir: ["gsm-tiers", "2-middle-tier"], partner: true },
   { id: "premium", dir: ["gsm-tiers", "3-premium-tier"], partner: true },
   { id: "moods", dir: ["gsm-moods"], partner: true },
+  { id: "effects", dir: ["gsm-effects"], partner: false },
   { id: "logo", dir: ["gsm-logo"], partner: false },
   { id: "logo-hover", dir: ["gsm-logo", "hover-styles"], partner: false },
 ];
@@ -54,6 +55,15 @@ const TEMPLATES = {
   },
 };
 
+const partnersOf = (heading, profile, dir, file) => {
+  const found = {};
+  for (const [part, spec] of [["heading", heading], ["profile", profile]]) {
+    const path = ["HTML Fragments", ...spec.css, ...dir, file];
+    if (existsSync(join(source, ...path))) found[part] = read(...path);
+  }
+  return found;
+};
+
 mkdirSync(target, { recursive: true });
 for (const [id, template] of Object.entries(TEMPLATES)) {
   const { folder, original, heading, profile } = template;
@@ -71,11 +81,8 @@ for (const [id, template] of Object.entries(TEMPLATES)) {
         id: file.replace(/\.css$/, ""),
         name: title(file),
         gallery: read("CSS Injections", "GSM", folder, ...group.dir, file),
-        // Throws when a gallery style has no partner, so a missing file is noticed here.
-        ...(group.partner && {
-          heading: read("HTML Fragments", ...heading.css, ...group.dir, file),
-          profile: read("HTML Fragments", ...profile.css, ...group.dir, file),
-        }),
+        // A style can be gallery-only until its heading and profile are written.
+        ...(group.partner && partnersOf(heading, profile, group.dir, file)),
       })),
     })),
   };

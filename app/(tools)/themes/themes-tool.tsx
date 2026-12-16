@@ -91,9 +91,9 @@ export default function ThemesTool() {
 
   const data = loaded?.template === template ? loaded.data : null;
   // Logo designs only change the gallery menu, so they're left out for headings and profiles.
-  const groups = data?.groups.filter((g) => part === "gallery" || g.designs[0]?.[part]) ?? [];
+  const groups = data?.groups.filter((g) => part === "gallery" || g.designs.some((d) => d[part])) ?? [];
   const group = groups.find((g) => g.id === groupId) ?? groups[0];
-  const designs = group ? (part === "gallery" ? [ORIGINAL, ...group.designs] : group.designs) : [];
+  const designs = group ? (part === "gallery" ? [ORIGINAL, ...group.designs] : group.designs.filter((d) => d[part])) : [];
   const open = designs.find((d) => d.id === openId) ?? null;
 
   return (

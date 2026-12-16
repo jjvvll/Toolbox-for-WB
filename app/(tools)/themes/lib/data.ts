@@ -3,7 +3,7 @@
 
 import type { SiteTemplate } from "../../sections/lib/template";
 
-export type GroupId = "styles" | "lowest" | "middle" | "premium" | "moods" | "logo" | "logo-hover";
+export type GroupId = "styles" | "lowest" | "middle" | "premium" | "moods" | "effects" | "logo" | "logo-hover";
 
 export type Design = {
   id: string;
@@ -29,6 +29,7 @@ export const GROUP_LABELS: Record<GroupId, string> = {
   middle: "Middle tier",
   premium: "Premium tier",
   moods: "Moods",
+  effects: "Effects",
   logo: "Logo add-ons",
   "logo-hover": "Logo hover",
 };
