@@ -3,6 +3,7 @@ import { Dela_Gothic_One, Geist, Geist_Mono, Zen_Kaku_Gothic_New } from "next/fo
 import AnimeSceneLoader from "@/components/anime-scene-loader";
 import ClientTimerLoader from "@/components/client-timer-loader";
 import ErrorCapture from "@/components/error-capture";
+import ExtensionBridge from "@/components/extension-bridge";
 import SyncAgent from "@/components/sync-agent";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ErrorCapture />
         <SyncAgent />
+        <ExtensionBridge />
         <AnimeSceneLoader />
         <ClientTimerLoader />
         {children}

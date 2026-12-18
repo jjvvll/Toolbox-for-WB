@@ -7,9 +7,11 @@ import { subscribeClientData } from "@/lib/active-client";
 import { paletteKey } from "../color-palette/lib/saved-root";
 import Modal from "../notes/modal";
 import { buildPreviewDoc, readTheme, type PreviewTheme } from "../sections/lib/preview";
+import { colorVariables } from "../sections/lib/button-style";
 import { SITE_TEMPLATES, siteTemplateOf, type SiteTemplate } from "../sections/lib/template";
 import { GROUP_LABELS, loadThemeData, type Design, type GroupId, type ThemeData } from "./lib/data";
 import { SCREEN_HEIGHT, buildGalleryDoc } from "./lib/preview";
+import { PLACE_COLUMNS, PLACE_ROWS, colorAt, colorVarsUsed, headingPlaceCss, paletteColors, placeLabel, type Place, splitColor, toHex, withColors, withDefaultButtons } from "./lib/customize";
 
 type Part = "gallery" | "heading" | "profile";
 const PARTS: { id: Part; label: string }[] = [
@@ -79,7 +81,8 @@ export default function ThemesTool() {
     loadThemeData(template).then(
       (data) => {
         if (!current) return;
-        setLoaded({ template, data });
+        // Heading and profile buttons follow the Section Library's default button design for the template.
+        setLoaded({ template, data: withDefaultButtons(data, template) });
         setFailed(false);
       },
       () => current && setFailed(true),
@@ -244,8 +247,18 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
   const [original, setOriginal] = useState(false);
   const [scrolls, setScrolls] = useState(false);
   const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>();
+  const [changes, setChanges] = useState<Record<string, string>>({});
+  const [place, setPlace] = useState<Place | null>(null);
   const isGallery = part === "gallery";
-  const shown = original ? ORIGINAL : design;
+  // The design with the colors you changed: what's previewed and what the code boxes and Copy buttons give.
+  const custom = useMemo<Design>(
+    () => ({ ...design, gallery: withColors(design.gallery, changes), heading: design.heading && withColors(design.heading, changes) + (place ? `\n\n${headingPlaceCss(place, template)}` : ""), profile: design.profile && withColors(design.profile, changes) }),
+    [design, changes, place, template],
+  );
+  const colorNames = useMemo(() => colorVariables(theme.vars), [theme]);
+  const allowed = useMemo(() => paletteColors(theme.vars), [theme]);
+  const used = useMemo(() => colorVarsUsed(design[part] ?? "", colorNames), [design, part, colorNames]);
+  const shown = original ? ORIGINAL : custom;
   const scrolling = isGallery && scrolls;
   const doc = useMemo(
     () => buildDoc(data, shown, part, theme, template, scrolling),
@@ -301,6 +314,82 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {part === "heading" && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-zinc-200 px-4 py-3">
+            <span className="text-xs font-medium tracking-wide text-zinc-500">Position over the photo</span>
+            <div role="group" aria-label="Position over the photo" className="grid grid-cols-3 gap-0.5">
+              {PLACE_ROWS.flatMap((y) =>
+                PLACE_COLUMNS.map((x) => {
+                  const on = place?.x === x && place?.y === y;
+                  return (
+                    <button
+                      key={`${x}-${y}`}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={placeLabel({ x, y })}
+                      title={placeLabel({ x, y })}
+                      onClick={() => setPlace(on ? null : { x, y })}
+                      className={`h-5 w-7 border border-zinc-400 ${on ? "bg-zinc-800" : "bg-white hover:bg-zinc-200"}`}
+                    />
+                  );
+                }),
+              )}
+            </div>
+            <span className="text-xs text-zinc-500">{place ? placeLabel(place) : "As designed"} (click again to undo)</span>
+          </div>
+        )}
+        {used.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-zinc-200 px-4 py-3">
+            <span className="text-xs font-medium tracking-wide text-zinc-500">Colors this design uses (palette colors only, any opacity)</span>
+            {used.map((name) => {
+              const base = toHex(theme.vars[name]) ?? "#000000";
+              const change = changes[name] ? splitColor(changes[name]) : null;
+              return (
+                <div key={name} className="flex items-center gap-1.5 text-xs" title={`var(${name})`}>
+                  <span className="h-4 w-4 border border-zinc-400" style={{ background: change ? changes[name] : base }} />
+                  <span className={change ? "font-bold" : ""}>{name.replace(/^--/, "")}</span>
+                  <select
+                    value={change?.hex ?? ""}
+                    onChange={(e) => {
+                      const hex = e.target.value;
+                      setChanges((c) => {
+                        const { [name]: _gone, ...rest } = c;
+                        void _gone;
+                        return hex ? { ...rest, [name]: colorAt(hex, change?.opacity ?? 1) } : rest;
+                      });
+                    }}
+                    className="border border-zinc-300 bg-white px-1 py-0.5"
+                  >
+                    <option value="">As designed</option>
+                    {allowed.map((c) => (
+                      <option key={c.hex} value={c.hex}>
+                        {c.hex.toUpperCase()} · {c.names[0]}
+                      </option>
+                    ))}
+                  </select>
+                  {change && (
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="range"
+                        min={10}
+                        max={100}
+                        step={5}
+                        value={Math.round(change.opacity * 100)}
+                        onChange={(e) => setChanges((c) => ({ ...c, [name]: colorAt(change.hex, Number(e.target.value) / 100) }))}
+                      />
+                      {Math.round(change.opacity * 100)}%
+                    </label>
+                  )}
+                </div>
+              );
+            })}
+            {Object.keys(changes).length > 0 && (
+              <button type="button" onClick={() => setChanges({})} className={chip(false)}>
+                Reset colors
+              </button>
+            )}
+          </div>
+        )}
         <div ref={stageRef} className="bg-zinc-100">
           {stageWidth > 0 && (
             <PreviewFrame
@@ -321,7 +410,7 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
             return (
               <div key={p.id} className="flex min-w-0 flex-col gap-3">
                 {html && <CodeBlock label={`${p.label} HTML`} code={html} />}
-                <CodeBlock label={`${p.label} CSS`} code={design[p.id]!} />
+                <CodeBlock label={`${p.label} CSS`} code={custom[p.id]!} />
               </div>
             );
           })}

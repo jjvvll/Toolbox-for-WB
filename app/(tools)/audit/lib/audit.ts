@@ -64,8 +64,8 @@ export type StartPage = {
 export class FetchError extends Error {}
 
 /** Reads any URL through the app's server. Error pages come back with their status. */
-export async function fetchPage(url: string, kind: "html" | "xml" | "css" = "html", signal?: AbortSignal): Promise<FetchedPage> {
-  const res = await fetch(`/api/audit/page?kind=${kind}&url=${encodeURIComponent(url)}`, { signal, cache: "no-store" });
+export async function fetchPage(url: string, kind: "html" | "xml" | "css" | "js" = "html", signal?: AbortSignal, keepScripts = false): Promise<FetchedPage> {
+  const res = await fetch(`/api/audit/page?kind=${kind}${keepScripts ? "&scripts=keep" : ""}&url=${encodeURIComponent(url)}`, { signal, cache: "no-store" });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new FetchError(body?.error ?? `Request failed (${res.status}).`);
   return body as FetchedPage;

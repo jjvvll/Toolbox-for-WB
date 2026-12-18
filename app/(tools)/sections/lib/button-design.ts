@@ -31,6 +31,9 @@ const DESIGNS: Record<SiteTemplate, string> = {
     transition: all .3s ease-out; user-select: none`,
 };
 
+/** A template's button design as declarations (no colors, no text size or weight). */
+export const templateButtonDeclarations = (template: SiteTemplate) => DESIGNS[template];
+
 /** The element around a kind of section's buttons. */
 const HOLDER: Record<SectionKind, string> = {
   opening: ".buttons",

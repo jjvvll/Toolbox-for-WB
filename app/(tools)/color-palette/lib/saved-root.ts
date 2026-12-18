@@ -12,7 +12,7 @@ import {
   type TemplateId,
   type TextCase,
 } from "./color";
-import { CLIENT_DATA_BASES, dataKey } from "@/lib/active-client";
+import { CLIENT_DATA_BASES, dataKey } from "@/lib/client-keys";
 
 export const PALETTE_STORAGE_KEY = CLIENT_DATA_BASES.palette;
 

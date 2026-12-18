@@ -166,7 +166,8 @@ export type ClientState = {
   id: string;
   /** The note's id; empty for no client. */
   client: string;
-  kind: "palette" | "timer";
+  /** `active` is the one record `_app:active`: which client is open, everywhere (value: { client }). */
+  kind: "palette" | "timer" | "active";
   /** What the tool saves; null once removed (a stopped timer). */
   value: unknown;
   updatedAt: number;

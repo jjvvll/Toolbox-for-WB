@@ -199,3 +199,44 @@ create table if not exists public.client_state (
 alter table public.client_state enable row level security;
 
 create index if not exists client_state_client_idx on public.client_state (client);
+
+-- Added 2026-12-18: captured LP elements (the Capture tool): each element's HTML and the CSS
+-- that styles it, kept apart. One row per distinct html + css (id = SHA-256 of both), so an
+-- element repeated on every page of a site, or the same on many sites, is stored once with
+-- every place it was seen in `sources`. Safe to run again.
+create table if not exists public.captures (
+  id text primary key,
+  el_id text not null default '',         -- the element's data-el-id
+  name text not null default '',          -- the LP element name, e.g. "Gallery Menu"
+  template text not null default '',      -- the LP template it belongs to
+  heading text not null default '',       -- a short piece of its text, to tell apart same-named elements
+  html text not null default '',
+  css text not null default '',
+  sources jsonb not null default '[]'::jsonb, -- [{ "site": "https://…", "pages": ["/", "/about"] }]
+  captured_at bigint not null,            -- ms since 1970 of the latest capture
+  synced_at timestamptz not null default now()
+);
+
+-- Right after the table, so it's never open: no policies, so the public key can't read or change it.
+alter table public.captures enable row level security;
+
+create index if not exists captures_name_idx on public.captures (name);
+create index if not exists captures_el_id_idx on public.captures (el_id);
+
+-- Added 2026-12-18 (later): the scripts each captured element needs to work in its preview,
+-- like SingleFile's "keep scripts" mode. The code is stored once per script (id = SHA-256 of it)
+-- and each capture lists its scripts in page order: "h:<id>" (code in capture_scripts) or
+-- "m:<url>" (a module, loaded from its address). Safe to run again.
+create table if not exists public.capture_scripts (
+  id text primary key,
+  code text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.capture_scripts enable row level security;
+
+alter table public.captures add column if not exists scripts jsonb not null default '[]'::jsonb;
+
+-- Added 2026-12-19: the page around each captured element (the <html> and <body> attributes and the
+-- wrapper tags it sits in), so the preview can rebuild it. Safe to run again.
+alter table public.captures add column if not exists shell jsonb not null default '{}'::jsonb;

@@ -18,6 +18,7 @@ const ACCEPT: Record<string, string> = {
   html: "text/html,application/xhtml+xml",
   xml: "application/xml,text/xml,*/*;q=0.5",
   css: "text/css,*/*;q=0.1",
+  js: "application/javascript,text/javascript,*/*;q=0.1",
 };
 
 // The Audit tool reads pages, sitemaps and stylesheets through here. Unlike
@@ -38,11 +39,12 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const contentType = res.headers.get("content-type") ?? "";
-    const isText = !contentType || /text|html|xml|css|json/i.test(contentType);
+    const isText = !contentType || /text|html|xml|css|json|javascript|ecmascript/i.test(contentType);
     let body = isText ? await readText(res, MAX_BYTES) : "";
     if (!isText) await res.body?.cancel().catch(() => {});
     // Scripts are most of a page's weight and nothing the audit reads.
-    if (/html/i.test(contentType)) body = body.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
+    // The Capture tool asks to keep them: it embeds a section's scripts so its preview works.
+    if (/html/i.test(contentType) && params.get("scripts") !== "keep") body = body.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
     const page: FetchedPage = { status: res.status, url: url.href, contentType, body };
     return Response.json(page, { headers: { "cache-control": "no-store" } });
   } catch (err) {

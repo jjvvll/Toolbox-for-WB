@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Toolbox Companion</title>
+<style>
+  body { font: 14px system-ui; max-width: 520px; margin: 32px auto; padding: 0 16px; color: #111 }
+  input { width: 100%; padding: 8px; font: inherit; box-sizing: border-box; margin: 6px 0 12px }
+  button { padding: 8px 14px; font: inherit; cursor: pointer }
+  p { color: #555 } #msg { color: #166534; font-weight: 600 }
+</style>
+<h1>Toolbox Companion</h1>
+<label for="url"><b>Where the Toolbox runs</b> (one or more addresses, separated by spaces)</label>
+<input id="url" placeholder="http://localhost:3000 https://toolbox-for-wb.vercel.app">
+<p>Every address you open the Toolbox at: the deployed link and http://localhost:3000. Keep the Toolbox open in a tab: the panel is a live shadow of that tab (active client, timer, colours, note), with no delay and including what hasn't reached the database yet. If both are open it follows the one you used last. With no tab open it reads the database instead, so sign in to the Toolbox once in this browser too.</p>
+<button id="save">Save</button> <span id="msg"></span>
+<script src="options.js"></script>

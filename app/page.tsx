@@ -56,6 +56,22 @@ export default function Dashboard() {
           </li>
         ))}
       </ul>
+
+      {/* The side-panel extension, packed from the extension/ folder when the app starts or builds. */}
+      <a
+        href="/toolbox-companion.zip"
+        download="toolbox-companion.zip"
+        className="mt-6 flex flex-wrap items-center justify-between gap-3 border-[3px] border-[var(--ink)] bg-[var(--panel)] p-4 shadow-[var(--shadow-hard)] transition-[transform,box-shadow] duration-[120ms] hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[7px_7px_0_var(--red)]"
+      >
+        <span>
+          <span className="font-[family-name:var(--font-display)] text-[16px]">Companion extension</span>{" "}
+          <span className="manga-jp">拡張機能</span>
+          <span className="block text-sm text-[var(--ink-soft)]">
+            Download the zip, unzip it, then in Chrome open chrome://extensions, turn on Developer mode and choose Load unpacked.
+          </span>
+        </span>
+        <span aria-hidden className="font-[family-name:var(--font-display)] text-sm">Download ↓</span>
+      </a>
     </main>
   );
 }

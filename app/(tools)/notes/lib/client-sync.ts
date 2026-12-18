@@ -4,11 +4,15 @@
 // changed on one computer and a timer started on another both survive.
 
 import {
+  ACTIVE_LOCAL_EVENT,
   CLIENT_DATA_EVENT,
   CLIENT_DATA_KINDS,
+  activeClientAt,
+  applyActiveClient,
   applyClientData,
   dataKey,
   forgetClient,
+  getActiveClient,
   listClientData,
   localWriteTime,
   type ClientDataChange,
@@ -20,9 +24,22 @@ import { db, deleteRecords, onRecordsChanged, type ClientState } from "./db";
 const GENERAL = "_general";
 const recordId = (kind: ClientDataKind, client: string | null) => `${client ?? GENERAL}:${kind}`;
 
+/** Which client is open: one record for everyone. */
+const ACTIVE_ID = "_app:active";
+const activeOf = (r: ClientState) => {
+  const v = r.value as { client?: unknown } | null;
+  return typeof v?.client === "string" && v.client ? v.client : null;
+};
+
+/** Stores the open client in the table (which sync.ts then sends to the database). */
+async function saveActive() {
+  const updatedAt = Math.max(Date.now(), activeClientAt());
+  await db.client_state.put({ id: ACTIVE_ID, client: "", kind: "active", value: { client: getActiveClient() }, updatedAt });
+}
+
 function parseRecord(r: Pick<ClientState, "client" | "kind">): { kind: ClientDataKind; client: string | null } | null {
-  if (!CLIENT_DATA_KINDS.includes(r.kind)) return null;
-  return { kind: r.kind, client: r.client || null };
+  if (!CLIENT_DATA_KINDS.includes(r.kind as ClientDataKind)) return null;
+  return { kind: r.kind as ClientDataKind, client: r.client || null };
 }
 function parseId(id: string) {
   const at = id.lastIndexOf(":");
@@ -65,6 +82,14 @@ function saveWaitingNow() {
 /** On start: sends what's newer here, takes what's newer in the table (from the database). */
 async function reconcile() {
   const records = new Map((await db.client_state.toArray()).map((r) => [r.id, r]));
+  // Which client is open: the newer of this browser's choice and the database's.
+  const remote = records.get(ACTIVE_ID);
+  records.delete(ACTIVE_ID);
+  const chosenAt = activeClientAt();
+  if (!remote) {
+    if (getActiveClient()) await saveActive();
+  } else if (remote.updatedAt > chosenAt) applyActiveClient(activeOf(remote), remote.updatedAt);
+  else if (chosenAt > remote.updatedAt) await saveActive();
   for (const { kind, client } of listClientData()) {
     const id = recordId(kind, client);
     const record = records.get(id);
@@ -91,6 +116,7 @@ export function startClientSync() {
     const c = (e as CustomEvent<ClientDataChange>).detail;
     if (c.local) saveSoon(c.kind, c.client);
   });
+  window.addEventListener(ACTIVE_LOCAL_EVENT, () => void saveActive().catch(() => {}));
   window.addEventListener("pagehide", saveWaitingNow);
 
   onRecordsChanged((c) => {
@@ -99,6 +125,10 @@ export function startClientSync() {
     if (c.table === "client_state") {
       for (const [, r] of c.puts) {
         const record = r as ClientState | null;
+        if (record?.id === ACTIVE_ID) {
+          if (record.updatedAt > activeClientAt()) applyActiveClient(activeOf(record), record.updatedAt);
+          continue;
+        }
         const parsed = record && parseRecord(record);
         if (!record || !parsed) continue;
         // Newer than this browser's copy: it came from the database (another computer). Its own

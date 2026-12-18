@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toolbox</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <div class="who">
+    <div class="client" id="client">No client</div>
+    <select id="switch" title="Switch the client you are working on"><option value="">Switch…</option></select>
+    <button id="refresh" title="Refresh">⟳</button>
+  </div>
+  <div class="timer" id="timer">--:--</div>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="status" id="status"></div>
+  <div class="source" id="source"></div>
+  <div class="swatches" id="swatches"></div>
+  <div class="row">
+    <button id="copyRoot">Copy :root</button>
+    <label class="check"><input type="checkbox" id="useRoot"> Use these colours on this page</label>
+  </div>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<nav class="tabs">
+  <button data-tab="notes" class="on">Notes</button>
+  <button data-tab="css">CSS</button>
+</nav>
+
+<section id="tab-notes">
+  <div id="noteEmpty" class="note"></div>
+  <div id="checklist"></div>
+  <div id="sections"></div>
+</section>
+
+<section id="tab-css" hidden>
+  <div class="row">
+    <label>Template
+      <select id="template"><option value="visionary">Visionary</option><option value="producer">Producer</option><option value="masterpiece">Masterpiece</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="reapply"> Re-apply on reload</label>
+  </div>
+  <div class="pills" id="parts">
+    <button data-part="gallery" class="on">Gallery menu</button>
+    <button data-part="heading">Heading</button>
+    <button data-part="profile">Profile</button>
+  </div>
+  <details id="aiBox">
+    <summary>Ask an AI to pick designs for this client</summary>
+    <p class="note">Copy the prompt, paste it into any AI chat (Claude, ChatGPT…), then paste its answer back here.</p>
+    <div class="row"><button id="aiCopy">Copy prompt (client notes + all designs)</button> <button id="aiDownload">Download as file</button></div>
+    <textarea id="aiAnswer" rows="4" placeholder="Paste the AI's answer here" spellcheck="false"></textarea>
+    <div class="row"><button id="aiRead">Show its picks</button> <span id="aiMsg" class="note"></span></div>
+    <div id="aiPicks"></div>
+  </details>
+  <div id="designs" class="designs">Loading designs…</div>
+
+  <details id="colorsBox" hidden open>
+    <summary>Colors this design uses</summary>
+    <div id="colorList" class="colorlist"></div>
+    <button id="resetColors" hidden>Reset colors</button>
+  </details>
+  <details id="codeBox" hidden>
+    <summary>Code (edit it, changes apply live)</summary>
+    <label class="lbl">CSS <textarea id="codeCss" rows="10" spellcheck="false"></textarea></label>
+    <label class="lbl" id="codeHtmlWrap">HTML <textarea id="codeHtml" rows="8" spellcheck="false"></textarea></label>
+    <button id="resetCode">Reset to default</button> <span id="codeNote" class="note"></span>
+  </details>
+  <details id="bundleBox">
+    <summary>All at once: copy everything for an AI, paste it back</summary>
+    <p class="note">Copies the chosen gallery menu CSS, heading HTML + CSS and profile HTML + CSS as one text. Have an AI change it, paste the whole answer below (copy it from the AI's code block, or save it as a file), and each piece goes back where it belongs.</p>
+    <div class="row"><button id="bundleCopy">Copy everything</button> <button id="bundleDownload">Download as file</button> <label class="filebtn">Load answer from file <input type="file" id="bundleFile" accept=".txt,.css,.html,.md,text/*" hidden></label></div>
+    <textarea id="bundlePaste" rows="4" placeholder="Paste the AI's answer here" spellcheck="false"></textarea>
+    <div class="row"><button id="bundleApply">Apply it</button> <span id="bundleMsg" class="note"></span></div>
+  </details>
+  <div class="row" id="copyRow">
+    <button id="copyHtml">Copy HTML</button>
+    <button id="copyPartCss">Copy CSS</button>
+  </div>
+
+  <div id="insertBox" hidden>
+    <div class="label">Put it on the page</div>
+    <div id="detect" class="note"></div>
+    <div id="placeBox" hidden>
+      <div class="label">Position over the photo</div>
+      <div class="place-row"><div id="placeGrid" class="place-grid"></div><span id="placeText" class="note"></span></div>
+    </div>
+    <div class="row">
+      <input id="selector" placeholder="Selector, e.g. .opening-search__description">
+      <button id="pick">Pick</button>
+    </div>
+    <div class="row">
+      <select id="position">
+        <option value="fill">Fill the element</option>
+        <option value="start">Inside, at the start</option>
+        <option value="end">Inside, at the end</option>
+        <option value="before">Before it</option>
+        <option value="after">After it</option>
+        <option value="replace">Replace it (hidden)</option>
+      </select>
+      <button id="insert" class="primary">Insert</button>
+      <button id="remove">Remove</button>
+    </div>
+    <div class="note" id="insertMsg"></div>
+  </div>
+
+  <div class="label">Your CSS <span class="muted">(added after the picked designs)</span></div>
+  <textarea id="extra" spellcheck="false" placeholder="/* type CSS here: it applies as you type */"></textarea>
+  <div class="row">
+    <button id="copyCss" class="primary">Copy final CSS</button>
+    <button id="clear">Clear page</button>
+  </div>
+  <div class="note" id="cssMsg"></div>
+</section>
+
+<script src="inject.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

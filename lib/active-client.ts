@@ -1,43 +1,33 @@
 // The client being worked on (each client has one note). It changes only on purpose: Start on
-// this client (on a note) or the client switcher. Opening a note doesn't change it.
+// this client (on a note), the client switcher, or the browser extension. Opening a note doesn't change it.
+//
+// Which client is open is the same everywhere (every computer, tab and the extension): it's saved
+// in the database as the client_state record "_app:active" (see notes/lib/client-sync.ts). It's
+// read from localStorage here, so the tools can read it synchronously; the newer of this copy and
+// the database's wins.
 // The color palette and the client timer are saved per client, under keys that end in the
 // note's id, so switching notes brings back that client's colors and time.
 //
-// The open client is this computer's own (kept in localStorage). Each client's palette and
-// timer are also saved to the database, so they follow you to other computers: they're
-// written to localStorage first (read synchronously by the tools), and
+// Each client's palette and timer are saved to the database too, so they follow you to other
+// computers: they're written to localStorage first (read synchronously by the tools), and
 // notes/lib/client-sync.ts copies them to and from the database.
 
 import { useSyncExternalStore } from "react";
+import { CLIENT_DATA_BASES, CLIENT_DATA_KINDS, clientKey, dataKey, getActiveClient, type ClientDataKind } from "./client-keys";
+
+export { CLIENT_DATA_BASES, CLIENT_DATA_KINDS, clientKey, dataKey, getActiveClient };
+export type { ClientDataKind };
 
 const KEY = "client:active";
-/** Fired in this tab when the client changes (other tabs get a "storage" event). */
+
+/** When the open client was last chosen (ms), so this copy and the database's can tell which is newer. */
+const KEY_AT = "client:active:at";
+/** Fired in this tab when the client was chosen here (not brought in from the database): the sync saves it. */
+export const ACTIVE_LOCAL_EVENT = "client:active-local";
+/** Fired in this tab when the client changes, however (other tabs get a "storage" event). */
 export const CLIENT_EVENT = "client:active-change";
 
-export function getActiveClient(): string | null {
-  try {
-    return localStorage.getItem(KEY) || null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The storage key for a client's copy of something. With no client it's the base key, which
- * is also where everything was saved before clients had their own.
- */
-export const clientKey = (base: string, client: string | null = getActiveClient()) => (client ? `${base}:client:${client}` : base);
-
 // ---------- each client's saved data ----------
-
-/** What's saved per client. */
-export const CLIENT_DATA_KINDS = ["palette", "timer"] as const;
-export type ClientDataKind = (typeof CLIENT_DATA_KINDS)[number];
-/** The localStorage key of each kind, with no client (see clientKey). */
-export const CLIENT_DATA_BASES: Record<ClientDataKind, string> = { palette: "color-palette:v1", timer: "client-timer" };
-
-/** Where a client's palette or timer is saved in this browser (default: the open client's). */
-export const dataKey = (kind: ClientDataKind, client?: string | null) => clientKey(CLIENT_DATA_BASES[kind], client);
 
 /** Fired in this tab when a client's palette or timer changes. `local`: changed here (not brought in from the database). */
 export const CLIENT_DATA_EVENT = "client-data-change";
@@ -132,7 +122,9 @@ export function forgetClient(id: string) {
   }
   if (getActiveClient() === id) {
     store(KEY, null);
+    store(KEY_AT, String(Date.now()));
     window.dispatchEvent(new Event(CLIENT_EVENT));
+    window.dispatchEvent(new Event(ACTIVE_LOCAL_EVENT));
   }
 }
 
@@ -158,7 +150,30 @@ export function setActiveClient(id: string | null) {
   if (was === id) return;
   pauseTimer(was);
   if (!store(KEY, id)) return; // storage blocked: nothing per client can be saved anyway
+  store(KEY_AT, String(Date.now()));
   window.dispatchEvent(new Event(CLIENT_EVENT));
+  window.dispatchEvent(new Event(ACTIVE_LOCAL_EVENT));
+}
+
+/** When the open client was last chosen (0: never, or before this was tracked). */
+export function activeClientAt(): number {
+  try {
+    return Number(localStorage.getItem(KEY_AT)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Takes the database's choice of client (chosen on another computer or in the extension). Unlike
+ * setActiveClient it doesn't pause the old client's timer: whoever chose paused it, and that
+ * reached the database too.
+ */
+export function applyActiveClient(id: string | null, at: number) {
+  const same = getActiveClient() === id;
+  if (!same && !store(KEY, id)) return;
+  store(KEY_AT, String(at));
+  if (!same) window.dispatchEvent(new Event(CLIENT_EVENT));
 }
 
 /** Calls `fn` when the client changes, in this tab or another. */

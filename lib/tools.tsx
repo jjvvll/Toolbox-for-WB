@@ -161,6 +161,19 @@ export const TOOLS: Tool[] = [
     ),
   },
   {
+    name: "Capture",
+    group: "site",
+    description: "Crawl a site and split each element into its own HTML and scoped CSS, then save it to the database.",
+    href: "/capture",
+    jp: "抽出",
+    icon: (
+      <Icon>
+        <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+        <path d="m9 10-2 2 2 2M15 10l2 2-2 2M13 9l-2 6" />
+      </Icon>
+    ),
+  },
+  {
     name: "Audit",
     group: "site",
     description: "SEO, broken pages, dead links, spelling, and site-wide search for links, words, colors and letter case on LP sites.",
