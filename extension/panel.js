@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const GROUP_LABELS = { styles: "Gallery styles", lowest: "Lowest tier", middle: "Middle tier", premium: "Premium tier", moods: "Moods", effects: "Effects", logo: "Logo add-ons", "logo-hover": "Logo hover" };
+const GROUP_LABELS = { styles: "Gallery styles", lowest: "Lowest tier", middle: "Middle tier", premium: "Premium tier", moods: "Moods", effects: "Effects", logo: "Logo add-ons", "logo-hover": "Logo hover", layouts: "New layouts" };
 // What the page's opening shows by itself, hidden when a heading design goes in (the design has its own title and pretitle).
 const OWN_TITLE = { visionary: [".opening-search__title", ".opening-search__pre-title"], producer: [".opening-title", ".search-form"], masterpiece: [".opening-title", ".search-form"] };
 
@@ -432,7 +432,11 @@ async function refreshTab() {
   origin = tab ? new URL(tab.url).origin : "";
   site = blank();
   if (tab) Object.assign(site, (await chrome.storage.local.get(siteKey()))[siteKey()] || {});
+  kit = tab ? (await chrome.storage.local.get(kitKey()))[kitKey()] || [] : [];
+  pieces = tab ? (await chrome.storage.local.get(piecesKey()))[piecesKey()] || [] : [];
   renderCssTab();
+  renderKit();
+  renderPieces();
 }
 
 function galleryCss() {
@@ -1142,12 +1146,428 @@ $("remove").onclick = async () => {
   save();
 };
 
+// ---------- pick an element: HTML + CSS for an AI ----------
+
+let kit = [];
+let last = null; // the element picked last: { name, selector, c }
+const kitKey = () => `kit:${origin}`;
+const saveKit = () => chrome.storage.local.set({ [kitKey()]: kit });
+
+/** Copies text; true when it worked (the panel isn't focused right after a click on the page). */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;left:-9999px";
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      // not allowed
+    }
+    ta.remove();
+    return ok;
+  }
+}
+
+/** Reads the element; stylesheets the page keeps from scripts (other sites' CSS) are fetched here, where the extension may. */
+async function captureOf(selector) {
+  let c = await run(tbCapture, [selector, []]);
+  if (c && c.ok && c.blocked && c.blocked.length) {
+    const extra = [];
+    for (const href of c.blocked) {
+      try {
+        const r = await fetch(href);
+        if (r.ok) extra.push({ href, text: await r.text() });
+      } catch {
+        // unreachable stylesheet: skipped
+      }
+    }
+    if (extra.length) c = await run(tbCapture, [selector, extra]);
+  }
+  if (!c) throw new Error("Couldn't read the page. Reload it and try again.");
+  return c;
+}
+
+const nameOf = (selector) => (selector.split(">").pop().trim().replace(/:nth-child\(\d+\)/g, "").split(".").filter(Boolean).slice(0, 2).join(" ").replace(/^#/, "") || "element").slice(0, 40);
+const sizeOf = (c) => `${c.html.length.toLocaleString()} characters of HTML, ${c.css.length.toLocaleString()} of CSS, ${c.tags} tags, ${c.size} px`;
+
+/** One element as text for an AI. */
+function elementText(name, c) {
+  return [
+    `=== ELEMENT: ${name} ===`,
+    `Page: ${c.page}`,
+    `Selector: ${c.selector}`,
+    c.elId ? `Element id (data-el-id): ${c.elId}` : "",
+    `Size now: ${c.size} px   Inside: <${c.parent || "body"}>`,
+    c.notes.length ? "Notes: " + c.notes.join(" ") : "",
+    "",
+    "--- HTML ---",
+    c.html,
+    "",
+    "--- CSS (every rule on the page that styles it or anything inside it) ---",
+    c.css || "/* no matching rules found */",
+    c.vars ? "\n--- CSS VARIABLES THESE RULES USE ---\n:root {\n" + c.vars + "\n}" : "",
+    "",
+    "--- HOW IT LOOKS NOW (computed on the element) ---",
+    c.look,
+    c.blocked && c.blocked.length ? "\n/* Could not read these stylesheets (blocked by the site): " + c.blocked.join(", ") + " */" : "",
+  ].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+}
+
+const RULES = [
+  "Rules for any CSS you write:",
+  "- No border-radius on any container (cards, boxes, images, sections). Only buttons may have it.",
+  "- Write it as an injection: it loads after the site's own CSS, so scope every rule with the selectors given here and use !important only where the site's rule would win otherwise.",
+  "- Keep the HTML structure and class names; change only what the design needs.",
+  "- Use the CSS variables given here for colours instead of fixed hex values where you can.",
+];
+
+function showPicked() {
+  const c = last.c;
+  $("pickResult").hidden = false;
+  $("pickSel").textContent = c.selector;
+  $("pickInfo").textContent = sizeOf(c) + (c.css.length + c.html.length > 60000 ? ". Long: use Download file." : "");
+  $("pickHtml").value = c.html;
+  $("pickCss").value = c.css + (c.vars ? "\n\n:root {\n" + c.vars + "\n}" : "");
+}
+
+async function takePick(selector, kind) {
+  const msgId = kind === "kit" ? "kitMsg" : "pickMsg";
+  if (!selector) return say(msgId, "Cancelled.");
+  say(msgId, "Reading the element…");
+  try {
+    const c = await captureOf(selector);
+    if (!c.ok) return say(msgId, c.message, "bad");
+    if (kind === "kit") {
+      kit.push({ name: nameOf(selector), selector, c });
+      await saveKit();
+      renderKit();
+      say(msgId, "Added: " + sizeOf(c) + ".", "ok");
+      return;
+    }
+    last = { name: nameOf(selector), selector, c };
+    showPicked();
+    const ok = await copyText(elementText(last.name, c));
+    say(msgId, ok ? "Copied HTML + CSS." : "Picked. Press Copy HTML + CSS (the browser blocked the automatic copy).", ok ? "ok" : "");
+  } catch (err) {
+    say(msgId, err.message, "bad");
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg && (msg.type === "pick-one" || msg.type === "pick-kit")) takePick(msg.selector, msg.type === "pick-kit" ? "kit" : "one");
+});
+$("pickOne").onclick = async () => {
+  try {
+    await run(tbPick, ["pick-one"]);
+    say("pickMsg", "Click the element on the page…");
+  } catch (err) {
+    say("pickMsg", err.message, "bad");
+  }
+};
+const flash = async (id, text, what) => say(id, (await copyText(text)) ? "Copied " + what + "." : "The browser blocked copying. Use Download file.", "ok");
+$("pickCopyAll").onclick = () => last && flash("pickMsg", elementText(last.name, last.c), "HTML + CSS");
+$("pickCopyHtml").onclick = () => last && flash("pickMsg", last.c.html, "HTML");
+$("pickCopyCss").onclick = () => last && flash("pickMsg", $("pickCss").value, "CSS");
+$("pickDownload").onclick = () => last && download("element-" + last.name.replace(/\W+/g, "-") + ".txt", elementText(last.name, last.c));
+$("pickToKit").onclick = async () => {
+  if (!last) return;
+  kit.push({ ...last });
+  await saveKit();
+  renderKit();
+  say("pickMsg", "Added to the homepage kit (CSS tab).", "ok");
+};
+
+// ---------- homepage kit: every part you theme, in one file ----------
+
+function renderKit() {
+  const box = $("kitList");
+  box.textContent = "";
+  kit.forEach((item, i) => {
+    const row = document.createElement("div");
+    row.className = "kititem";
+    const head = document.createElement("div");
+    head.className = "kh";
+    const name = document.createElement("input");
+    name.value = item.name;
+    name.oninput = () => {
+      item.name = name.value;
+      saveKit();
+    };
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.title = "Remove from the kit";
+    del.onclick = () => {
+      kit.splice(i, 1);
+      saveKit();
+      renderKit();
+    };
+    head.append(name, del);
+    const sub = document.createElement("div");
+    sub.className = "ks";
+    sub.textContent = item.selector + " · " + item.c.html.length.toLocaleString() + " HTML, " + item.c.css.length.toLocaleString() + " CSS";
+    row.append(head, sub);
+    box.append(row);
+  });
+  if (!kit.length) box.innerHTML = '<div class="note">Nothing yet. Add the opening, gallery, profile…</div>';
+}
+
+function kitText() {
+  const vars = app && app.vars ? ":root {\n" + Object.entries(app.vars).map(([k, v]) => `  ${k}: ${v};`).join("\n") + "\n}" : "";
+  const when = new Date().toISOString().slice(0, 10);
+  return [
+    `HOMEPAGE KIT: ${origin}  (${when})`,
+    "",
+    "Each ELEMENT below is a part of this site's homepage: its HTML, then every CSS rule that styles it.",
+    "Task: write CSS injections (one block per element, scoped with that element's selector) that restyle all of them as ONE matching theme.",
+    ...RULES,
+    "",
+    "OUTPUT: the answer is too long for the chat. Do NOT paste CSS or HTML in your reply. Create exactly ONE file named theme-injection.txt (use your file/artifact tools) and put everything in it, in this exact layout:",
+    "",
+    "=== CSS: <element name exactly as listed under Elements> ===",
+    "(the injection CSS for that element only)",
+    "=== CSS: <next element name> ===",
+    "...",
+    "=== CSS: variables ===   (optional: shared :root variables, if you add any)",
+    "=== HTML: <element name> ===   (ONLY for an element whose HTML must change: give the full new HTML)",
+    "",
+    "One block per element, every element listed, no text outside the blocks, no code fences. In the chat, reply with only one line saying the file is ready. If you cannot create a file, say so and do one element per reply in the same === CSS: name === layout.",
+    vars ? "\nClient colours:\n" + vars : "",
+    "",
+    "Elements: " + kit.map((k) => k.name).join(", "),
+    "",
+    ...kit.map((k) => elementText(k.name, k.c) + "\n"),
+  ].join("\n");
+}
+
+$("kitAdd").onclick = async () => {
+  try {
+    await run(tbPick, ["pick-kit"]);
+    say("kitMsg", "Click an element on the page…");
+  } catch (err) {
+    say("kitMsg", err.message, "bad");
+  }
+};
+/** The official LP element names (data-el-id -> [name, template]), from the Toolbox's server; kept a day. */
+async function lpElements() {
+  const got = (await chrome.storage.local.get("lpElements")).lpElements;
+  if (got && Date.now() - got.at < 864e5) return got.map;
+  try {
+    const map = await api("/api/audit/elements");
+    await chrome.storage.local.set({ lpElements: { at: Date.now(), map } });
+    return map;
+  } catch {
+    return got ? got.map : null;
+  }
+}
+
+let scanned = [];
+$("scanBtn").onclick = async () => {
+  say("scanMsg", "Scanning…");
+  try {
+    scanned = (await run(tbScan)) || [];
+  } catch (err) {
+    return say("scanMsg", err.message, "bad");
+  }
+  const box = $("scanList");
+  box.textContent = "";
+  const map = await lpElements();
+  for (const it of scanned) {
+    if (!it.elId && it.name) continue;
+    const k = map && map[it.elId];
+    it.lp = !!k || it.lp;
+    it.template = k ? k[1] : "";
+    it.name = k ? k[0] : it.name || (it.text ? "Section: " + it.text : "Unnamed section");
+  }
+  const seen = {};
+  const total = {};
+  scanned.forEach((it) => (total[it.name] = (total[it.name] || 0) + 1));
+  scanned.forEach((it) => {
+    if (total[it.name] > 1 && !/ \d+$/.test(it.name)) it.name += " " + (seen[it.name] = (seen[it.name] || 0) + 1);
+  });
+  scanned.sort((a, b) => a.top - b.top);
+  scanned.forEach((it, i) => {
+    const lab = document.createElement("label");
+    lab.style.paddingLeft = 8 + it.depth * 14 + "px";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.dataset.i = i;
+    if (kit.some((k) => k.selector === it.selector)) cb.disabled = true;
+    const t = document.createElement("span");
+    t.innerHTML = "<b></b> <span class='muted'></span>";
+    t.firstChild.textContent = it.name;
+    if (!it.lp) t.firstChild.style.fontWeight = "400";
+    t.lastChild.textContent = (it.template ? it.template + " · " : "") + (it.text ? "“" + it.text + "” " : "") + it.size;
+    lab.append(cb, t);
+    box.append(lab);
+  });
+  $("scanBox").hidden = !scanned.length;
+  $("scanAll").checked = false;
+  say("scanMsg", scanned.length ? scanned.length + " blocks found (top to bottom)" + (map ? "." : ", but the LP element names couldn't be loaded (open the Toolbox and sign in).") + " Tick the ones you theme." : "Nothing found on this page.", scanned.length ? "ok" : "bad");
+};
+$("scanAll").onchange = () => $("scanList").querySelectorAll("input:not(:disabled)").forEach((c) => (c.checked = $("scanAll").checked));
+$("scanAdd").onclick = async () => {
+  const picked = [...$("scanList").querySelectorAll("input:checked")].map((c) => scanned[+c.dataset.i]);
+  if (!picked.length) return say("scanMsg", "Tick at least one.", "bad");
+  let n = 0;
+  for (const it of picked) {
+    say("scanMsg", `Reading ${++n} of ${picked.length}…`);
+    try {
+      const c = await captureOf(it.selector);
+      if (c.ok) kit.push({ name: it.name.replace(/^Other: /, ""), selector: it.selector, c });
+    } catch {
+      // skipped
+    }
+  }
+  await saveKit();
+  renderKit();
+  picked.forEach((it) => {
+    const box = $("scanList").querySelector(`input[data-i="${scanned.indexOf(it)}"]`);
+    if (box) {
+      box.checked = false;
+      box.disabled = true;
+    }
+  });
+  say("scanMsg", "Added " + picked.length + " to the kit.", "ok");
+};
+$("kitCopy").onclick = () => (kit.length ? flash("kitMsg", kitText(), "the whole kit") : say("kitMsg", "Add an element first.", "bad"));
+$("kitDownload").onclick = () => {
+  if (!kit.length) return say("kitMsg", "Add an element first.", "bad");
+  download("homepage-kit-" + (origin.replace(/^https?:\/\//, "").replace(/\W+/g, "-") || "site") + ".txt", kitText());
+};
+$("kitClear").onclick = async () => {
+  kit = [];
+  await saveKit();
+  renderKit();
+  say("kitMsg", "Kit cleared.", "ok");
+};
+$("kitReread").onclick = async () => {
+  say("kitMsg", "Reading again…");
+  let failed = 0;
+  for (const item of kit) {
+    try {
+      const c = await captureOf(item.selector);
+      if (c.ok) item.c = c;
+      else failed++;
+    } catch {
+      failed++;
+    }
+  }
+  await saveKit();
+  renderKit();
+  say("kitMsg", failed ? failed + " element(s) not on this page, kept as before." : "Updated.", failed ? "bad" : "ok");
+};
+
+// ---------- the AI's one-file answer: split, test, copy one element's CSS ----------
+
+let pieces = []; // { kind: "CSS" | "HTML", name, text, on }
+const piecesKey = () => `kitout:${origin}`;
+const savePieces = () => chrome.storage.local.set({ [piecesKey()]: pieces.map((p) => ({ ...p, on: false })) });
+const styleId = (i) => "toolbox-kit-" + i;
+
+function splitAnswer(raw) {
+  const { text } = repairAnswer(raw);
+  const marks = [...text.matchAll(/^={3}\s*(CSS|HTML)\s*:\s*(.+?)\s*={3}\s*$/gim)];
+  return marks
+    .map((m, i) => ({ kind: m[1].toUpperCase(), name: m[2].trim(), text: text.slice(m.index + m[0].length, i + 1 < marks.length ? marks[i + 1].index : text.length).trim(), on: false }))
+    .filter((p) => p.text);
+}
+
+async function setTest(i, on) {
+  const p = pieces[i];
+  if (!p || p.kind !== "CSS") return;
+  try {
+    await run(tbApplyStyle, [styleId(i), on ? p.text : ""]);
+    p.on = on;
+  } catch (err) {
+    p.on = false;
+    say("outMsg", err.message, "bad");
+  }
+  renderPieces();
+}
+
+function renderPieces() {
+  const box = $("outList");
+  box.textContent = "";
+  pieces.forEach((p, i) => {
+    const row = document.createElement("div");
+    row.className = "kititem";
+    const head = document.createElement("div");
+    head.className = "kh";
+    const label = document.createElement("b");
+    label.textContent = p.kind + ": " + p.name;
+    label.style.flex = "1";
+    head.append(label);
+    if (p.kind === "CSS") {
+      const t = document.createElement("label");
+      t.className = "check";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = p.on;
+      cb.onchange = () => setTest(i, cb.checked);
+      t.append(cb, "Test");
+      head.append(t);
+    }
+    const copy = document.createElement("button");
+    copy.textContent = "Copy";
+    copy.onclick = async () => say("outMsg", (await copyText(p.text)) ? "Copied " + p.kind + ": " + p.name + "." : "The browser blocked copying.", "ok");
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.onclick = async () => {
+      await run(tbApplyStyle, [styleId(i), ""]).catch(() => {});
+      pieces.splice(i, 1);
+      savePieces();
+      renderPieces();
+    };
+    head.append(copy, del);
+    const sub = document.createElement("div");
+    sub.className = "ks";
+    sub.textContent = p.text.length.toLocaleString() + " characters";
+    row.append(head, sub);
+    box.append(row);
+  });
+}
+
+$("outApply").onclick = async () => {
+  const found = splitAnswer($("outPaste").value);
+  if (!found.length) return say("outMsg", "No \"=== CSS: name ===\" blocks found in that text.", "bad");
+  for (let i = 0; i < pieces.length; i++) await run(tbApplyStyle, [styleId(i), ""]).catch(() => {});
+  pieces = found;
+  $("outPaste").value = "";
+  await savePieces();
+  renderPieces();
+  say("outMsg", "Split into " + found.length + " part(s). Tick Test to try one on the page, Copy to take it.", "ok");
+};
+$("outFile").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (f) $("outPaste").value = await f.text();
+  e.target.value = "";
+  if ($("outPaste").value) $("outApply").onclick();
+};
+$("outAll").onclick = async () => {
+  for (let i = 0; i < pieces.length; i++) if (pieces[i].kind === "CSS") await setTest(i, true);
+};
+$("outNone").onclick = async () => {
+  for (let i = 0; i < pieces.length; i++) if (pieces[i].on) await setTest(i, false);
+};
+$("outCopyAll").onclick = async () => {
+  const css = pieces.filter((p) => p.kind === "CSS").map((p) => "/* " + p.name + " */\n" + p.text).join("\n\n");
+  say("outMsg", css ? ((await copyText(css)) ? "Copied all the CSS." : "The browser blocked copying.") : "No CSS yet.", css ? "ok" : "bad");
+};
+
 document.querySelector(".tabs").onclick = (e) => {
   const name = e.target.dataset && e.target.dataset.tab;
   if (!name) return;
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === e.target));
   $("tab-css").hidden = name !== "css";
   $("tab-notes").hidden = name !== "notes";
+  $("tab-pick").hidden = name !== "pick";
 };
 
 // ---------- start ----------

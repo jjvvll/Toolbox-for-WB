@@ -64,6 +64,30 @@ const partnersOf = (heading, profile, dir, file) => {
   return found;
 };
 
+/**
+ * House rule: no rounded corners on anything the designs add, except the button rules (a.lp-btn),
+ * which carry their own template's button design. Every other border-radius value becomes 0.
+ * The captured Original site is left alone.
+ */
+const RADIUS = /(border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius)\s*:\s*[^;{}"']*/g;
+const flat = (text) =>
+  text
+    .replace(/([^{}]*)\{([^{}]*)\}/g, (all, selector, body) =>
+      /lp-btn/.test(selector) ? all : selector + "{" + body.replace(RADIUS, (_m, prop) => prop + ": 0") + "}",
+    )
+    .replace(/style="([^"]*)"/g, (_all, inline) => 'style="' + inline.replace(RADIUS, (_m, prop) => prop + ":0") + '"');
+
+// The new layouts (scripts/make-concepts.mjs) sit in their own folder, one folder per theme and template.
+const CONCEPTS = ["Waterline", "Masthead", "Private Letter", "Side Column"];
+const concepts = (folder) => ({
+  id: "layouts",
+  designs: CONCEPTS.map((name, i) => ({
+    id: `${String(i + 1).padStart(2, "0")}-${name.toLowerCase().replace(/ /g, "-")}`,
+    name,
+    ...Object.fromEntries(["gallery", "heading", "profile"].map((part) => [part, read("Concepts", name, folder, `${part}.css`)])),
+  })),
+});
+
 mkdirSync(target, { recursive: true });
 for (const [id, template] of Object.entries(TEMPLATES)) {
   const { folder, original, heading, profile } = template;
@@ -86,6 +110,10 @@ for (const [id, template] of Object.entries(TEMPLATES)) {
       })),
     })),
   };
+  data.groups.push(concepts(folder));
+  for (const key of ["headingHtml", "profileHtml"]) data[key] = flat(data[key]);
+  for (const design of data.groups.flatMap((g) => g.designs))
+    for (const key of ["gallery", "heading", "profile"]) if (design[key]) design[key] = flat(design[key]);
   writeFileSync(join(target, `${id}.json`), JSON.stringify(data) + "\n");
   console.log(id, data.groups.map((g) => `${g.id}: ${g.designs.length}`).join(", "));
 }

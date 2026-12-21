@@ -31,3 +31,11 @@ One value, saved in the database (the `client_state` record `_app:active`), is t
 - **Too long to paste?** Both the AI-pick prompt and "Copy everything" have **Download as file** (a .txt to attach to the chat). Save the AI's answer as a file too and use **Load answer from file** to apply it.
 - **Palette variables the page lacks:** designs use `var(--typography-light)`, `var(--primary-dark)` etc. When a site doesn't define one, the extension defines it from the client's palette (never touching the ones the site has), so the CSS shows. It needs the client's palette: open a client first.
 - **Heading on a homepage opening with search:** the opening's own title and search form are hidden (Remove brings them back), and the heading goes inside `.opening-description`.
+
+## Pick tab: HTML + CSS of any element, for an AI
+- **Pick an element** (up/down arrows move to the parent or child), and its cleaned HTML plus every CSS rule on the page that styles it (media queries, hover/::before rules, used keyframes and fonts, the `var(--x)` variables with their values, and how it looks now) is copied automatically. Other sites' stylesheets the page hides from scripts are fetched by the extension.
+- **Copy HTML + CSS / HTML / CSS**, or **Download file** when it is too long to paste.
+- **Add to homepage kit** puts it in the kit.
+
+## Homepage kit (CSS tab)
+Add each part of the homepage you theme (opening, gallery, profile, footer…). **Copy all** or **Download file** gives one text: instructions for the AI (write one matching theme, no border-radius on containers), the client's colours, then every element's HTML and CSS. Kept per site; **Re-read all** refreshes it from the page. After updating the extension, reload it at `chrome://extensions` (it asks for the new clipboard permission).

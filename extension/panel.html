@@ -29,12 +29,36 @@
 <nav class="tabs">
   <button data-tab="notes" class="on">Notes</button>
   <button data-tab="css">CSS</button>
+  <button data-tab="pick">Pick</button>
 </nav>
 
 <section id="tab-notes">
   <div id="noteEmpty" class="note"></div>
   <div id="checklist"></div>
   <div id="sections"></div>
+</section>
+
+<section id="tab-pick" hidden>
+  <p class="note">Pick any element on the page. Its HTML and every CSS rule that styles it are copied for you, ready to paste to an AI so it can write an injection that fits.</p>
+  <div class="row"><button id="pickOne" class="primary">Pick an element</button> <span id="pickMsg" class="note"></span></div>
+  <div id="pickResult" hidden>
+    <div class="label">Selector</div>
+    <div id="pickSel" class="mono"></div>
+    <div id="pickInfo" class="note"></div>
+    <div class="row">
+      <button id="pickCopyAll" class="primary">Copy HTML + CSS</button>
+      <button id="pickCopyHtml">Copy HTML</button>
+      <button id="pickCopyCss">Copy CSS</button>
+    </div>
+    <div class="row">
+      <button id="pickDownload">Download file (HTML + CSS)</button>
+      <button id="pickToKit">Add to homepage kit</button>
+    </div>
+    <details><summary>Preview</summary>
+      <label class="lbl">HTML <textarea id="pickHtml" rows="8" readonly spellcheck="false"></textarea></label>
+      <label class="lbl">CSS <textarea id="pickCss" rows="10" readonly spellcheck="false"></textarea></label>
+    </details>
+  </div>
 </section>
 
 <section id="tab-css" hidden>
@@ -49,6 +73,26 @@
     <button data-part="heading">Heading</button>
     <button data-part="profile">Profile</button>
   </div>
+  <details id="kitBox">
+    <summary>Homepage kit: HTML + CSS of the parts you theme</summary>
+    <p class="note">Pick the parts of this page you restyle (opening, gallery, profile, footer…). One file collects each part's HTML and CSS, so an AI can write injections that match one theme.</p>
+    <div class="row"><button id="kitAdd" class="primary">Add an element</button> <button id="kitReread" title="Read every element again from the page as it is now">Re-read all</button></div>
+    <div class="row"><button id="scanBtn">Scan the page</button> <span class="note" id="scanMsg"></span></div>
+    <div id="scanBox" hidden>
+      <div class="row"><label class="check"><input type="checkbox" id="scanAll"> Select all</label> <button id="scanAdd" class="primary">Add selected to kit</button></div>
+      <div id="scanList" class="designs"></div>
+    </div>
+    <div id="kitList"></div>
+    <div class="row"><button id="kitCopy">Copy all</button> <button id="kitDownload">Download file</button> <button id="kitClear">Clear kit</button></div>
+    <div class="note" id="kitMsg"></div>
+    <div class="label">The AI's answer (one file)</div>
+    <p class="note">Paste what the AI gave back (theme-injection.txt), or load the file. It is split by element: test each on this page, copy only the one you want.</p>
+    <textarea id="outPaste" rows="3" placeholder="Paste the AI's file here" spellcheck="false"></textarea>
+    <div class="row"><button id="outApply" class="primary">Split it</button> <label class="filebtn">Load file <input type="file" id="outFile" accept=".txt,.css,.md,text/*" hidden></label></div>
+    <div id="outList"></div>
+    <div class="row"><button id="outAll">Test all</button> <button id="outNone">Stop testing</button> <button id="outCopyAll">Copy all CSS</button></div>
+    <div class="note" id="outMsg"></div>
+  </details>
   <details id="aiBox">
     <summary>Ask an AI to pick designs for this client</summary>
     <p class="note">Copy the prompt, paste it into any AI chat (Claude, ChatGPT…), then paste its answer back here.</p>

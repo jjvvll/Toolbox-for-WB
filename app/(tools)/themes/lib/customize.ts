@@ -1,7 +1,7 @@
 // What the Theme Sets designs get on top of the CSS written in the LP folder:
 //  - the button design of the Section Library (padding, borders, corners, text size and weight of the site
 //    template) for the heading's and profile's buttons, so they look like the template's own buttons: the
-//    design only chooses their colors;
+//    buttons start in the accent and light colors;
 //  - colors you can change: each root variable the CSS uses can be given another color.
 // Pure functions, no React, so the extension's server route and the app's tool share them.
 
@@ -9,6 +9,7 @@ import { FONT_PRESETS } from "../../sections/lib/button-style";
 import { templateButtonDeclarations } from "../../sections/lib/button-design";
 import type { SiteTemplate } from "../../sections/lib/template";
 import { formatCss } from "../../sections/lib/shared";
+import { buttonColorCss, withoutButtonColors } from "./button-colors";
 import type { ThemeData } from "./data";
 
 const HOLDER = { heading: ".buttons", profile: ".profile__actions" } as const;
@@ -31,7 +32,11 @@ export function defaultButtonCss(part: "heading" | "profile", template: SiteTemp
 const addButtons = (css: string, part: "heading" | "profile", template: SiteTemplate) =>
   /\/\* Button design:/.test(css) ? css : `${css.trimEnd()}\n\n${defaultButtonCss(part, template)}`;
 
-/** The theme data with the default button design added to every heading's and profile's CSS. */
+/** A design's CSS with the button design and the default button colors added. */
+const dress = (css: string, part: "heading" | "profile", template: SiteTemplate) =>
+  `${addButtons(withoutButtonColors(css), part, template)}\n\n${buttonColorCss(part)}`;
+
+/** The theme data with the default button design and colors added to every heading's and profile's CSS. */
 export function withDefaultButtons(data: ThemeData, template: SiteTemplate): ThemeData {
   return {
     ...data,
@@ -39,8 +44,8 @@ export function withDefaultButtons(data: ThemeData, template: SiteTemplate): The
       ...g,
       designs: g.designs.map((d) => ({
         ...d,
-        heading: d.heading ? addButtons(d.heading, "heading", template) : d.heading,
-        profile: d.profile ? addButtons(d.profile, "profile", template) : d.profile,
+        heading: d.heading ? dress(d.heading, "heading", template) : d.heading,
+        profile: d.profile ? dress(d.profile, "profile", template) : d.profile,
       })),
     })),
   };

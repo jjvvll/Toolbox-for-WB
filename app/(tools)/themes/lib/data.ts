@@ -3,7 +3,7 @@
 
 import type { SiteTemplate } from "../../sections/lib/template";
 
-export type GroupId = "styles" | "lowest" | "middle" | "premium" | "moods" | "effects" | "logo" | "logo-hover";
+export type GroupId = "styles" | "lowest" | "middle" | "premium" | "moods" | "effects" | "logo" | "logo-hover" | "layouts";
 
 export type Design = {
   id: string;
@@ -32,6 +32,7 @@ export const GROUP_LABELS: Record<GroupId, string> = {
   effects: "Effects",
   logo: "Logo add-ons",
   "logo-hover": "Logo hover",
+  layouts: "New layouts",
 };
 
 const LOADERS: Record<SiteTemplate, () => Promise<{ default: unknown }>> = {

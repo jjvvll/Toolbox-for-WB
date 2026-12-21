@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import ButtonColorsPanel from "@/components/button-colors";
 import CopyButton from "@/components/copy-button";
 import PreviewFrame, { useElementWidth } from "@/components/preview-frame";
 import { subscribeClientData } from "@/lib/active-client";
 import { paletteKey } from "../color-palette/lib/saved-root";
 import Modal from "../notes/modal";
 import { buildPreviewDoc, readTheme, type PreviewTheme } from "../sections/lib/preview";
-import { colorVariables } from "../sections/lib/button-style";
+import { colorVariables, type ButtonColorSet } from "../sections/lib/button-style";
 import { SITE_TEMPLATES, siteTemplateOf, type SiteTemplate } from "../sections/lib/template";
 import { GROUP_LABELS, loadThemeData, type Design, type GroupId, type ThemeData } from "./lib/data";
+import { buttonColorCss, designedButtonColors, withoutButtonColors, type ButtonPart } from "./lib/button-colors";
 import { SCREEN_HEIGHT, buildGalleryDoc } from "./lib/preview";
 import { PLACE_COLUMNS, PLACE_ROWS, colorAt, colorVarsUsed, headingPlaceCss, paletteColors, placeLabel, type Place, splitColor, toHex, withColors, withDefaultButtons } from "./lib/customize";
 
@@ -244,25 +246,32 @@ function Card({ data, design, part, theme, template, onOpen }: PreviewProps & { 
 function Detail({ data, design, first, theme, template, onClose }: PreviewProps & { first: Part; onClose: () => void }) {
   const [part, setPart] = useState<Part>(first);
   const [device, setDevice] = useState<Device>("desktop");
-  const [original, setOriginal] = useState(false);
   const [scrolls, setScrolls] = useState(false);
   const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>();
   const [changes, setChanges] = useState<Record<string, string>>({});
   const [place, setPlace] = useState<Place | null>(null);
+  const [buttonColors, setButtonColors] = useState<Record<ButtonPart, ButtonColorSet>>({ heading: [], profile: [] });
   const isGallery = part === "gallery";
   // The design with the colors you changed: what's previewed and what the code boxes and Copy buttons give.
-  const custom = useMemo<Design>(
-    () => ({ ...design, gallery: withColors(design.gallery, changes), heading: design.heading && withColors(design.heading, changes) + (place ? `\n\n${headingPlaceCss(place, template)}` : ""), profile: design.profile && withColors(design.profile, changes) }),
-    [design, changes, place, template],
-  );
+  const custom = useMemo<Design>(() => {
+    // The button colors have their own control, so changing the design's colors leaves them alone.
+    const colored = (p: ButtonPart) =>
+      design[p] && `${withColors(withoutButtonColors(design[p]), changes)}\n\n${buttonColorCss(p, buttonColors[p])}`;
+    const heading = colored("heading");
+    return {
+      ...design,
+      gallery: withColors(design.gallery, changes),
+      heading: heading && heading + (place ? `\n\n${headingPlaceCss(place, template)}` : ""),
+      profile: colored("profile"),
+    };
+  }, [design, changes, buttonColors, place, template]);
   const colorNames = useMemo(() => colorVariables(theme.vars), [theme]);
   const allowed = useMemo(() => paletteColors(theme.vars), [theme]);
-  const used = useMemo(() => colorVarsUsed(design[part] ?? "", colorNames), [design, part, colorNames]);
-  const shown = original ? ORIGINAL : custom;
+  const used = useMemo(() => colorVarsUsed(withoutButtonColors(design[part] ?? ""), colorNames), [design, part, colorNames]);
   const scrolling = isGallery && scrolls;
   const doc = useMemo(
-    () => buildDoc(data, shown, part, theme, template, scrolling),
-    [data, shown, part, theme, template, scrolling],
+    () => buildDoc(data, custom, part, theme, template, scrolling),
+    [data, custom, part, theme, template, scrolling],
   );
   const parts = PARTS.filter((p) => design[p.id]);
 
@@ -282,11 +291,6 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
               {p.label}
             </button>
           ))}
-        {isGallery && design.id !== ORIGINAL.id && (
-          <button type="button" aria-pressed={original} onClick={() => setOriginal(!original)} className={chip(original)}>
-            Show original
-          </button>
-        )}
         {isGallery && (
           <button type="button" aria-pressed={scrolls} onClick={() => setScrolls(!scrolls)} className={chip(scrolls)}>
             Scroll effects
@@ -313,7 +317,8 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        <div className="min-w-0 lg:flex-1 lg:overflow-y-auto">
         {part === "heading" && (
           <div className="flex flex-wrap items-center gap-3 border-b border-zinc-200 px-4 py-3">
             <span className="text-xs font-medium tracking-wide text-zinc-500">Position over the photo</span>
@@ -415,6 +420,22 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
             );
           })}
         </div>
+        </div>
+        {part !== "gallery" && (
+          <aside
+            aria-label="Button styles"
+            className="flex flex-col gap-4 border-t border-zinc-200 p-4 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+          >
+            <ButtonColorsPanel
+              count={designedButtonColors(part).length}
+              colors={buttonColors[part]}
+              designed={designedButtonColors(part)}
+              onChange={(next) => setButtonColors((all) => ({ ...all, [part]: next }))}
+              colorVars={colorNames}
+              vars={theme.vars}
+            />
+          </aside>
+        )}
       </div>
     </Modal>
   );
