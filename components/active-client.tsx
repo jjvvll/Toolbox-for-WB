@@ -95,20 +95,20 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
       ) : (
         <GlobalSyncBadge />
       )}
-      <div className="flex max-w-[min(20rem,calc(100vw-2rem))] items-stretch border-[3px] border-[var(--ink)] bg-[var(--panel)] text-[var(--ink)] shadow-[4px_4px_0_var(--ink)]">
+      <div className="flex max-w-[min(20rem,calc(100vw-2rem))] items-stretch overflow-hidden rounded-md border border-[var(--band-line)] bg-[var(--band)] text-[var(--ink)] shadow-lg [&_button]:rounded-none">
         <button
           type="button"
           onClick={() => setPanel((p) => (p === "clients" ? null : "clients"))}
           aria-expanded={panel === "clients"}
           aria-haspopup="dialog"
           title="The client you're working on: their palette and timer are the ones showing. Click to switch."
-          className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--yellow)]"
+          className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--tint)]"
         >
-          <span className="manga-label shrink-0">Client</span>
+          <span className="ui-tag shrink-0">Client</span>
           {name ? (
-            <span className="truncate font-[family-name:var(--font-display)] text-sm">{name}</span>
+            <span className="truncate font-semibold text-sm">{name}</span>
           ) : (
-            <span className="truncate text-sm font-bold text-[var(--ink-soft)]">No client</span>
+            <span className="truncate text-sm font-bold text-[var(--soft)]">No client</span>
           )}
           <span aria-hidden className="shrink-0 text-xs">
             ▴
@@ -120,7 +120,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
           aria-expanded={panel === "colors"}
           title="Copy a color from this client's :root"
           aria-label="Root colors"
-          className={`${barButton} ${panel === "colors" ? "bg-[var(--yellow)]" : ""}`}
+          className={`${barButton} ${panel === "colors" ? "bg-[var(--tint)]" : ""}`}
         >
           {paletteIcon}
         </button>
@@ -130,7 +130,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
             onClick={showNote}
             title={noteShowing ? "Hide their note" : "Open their note"}
             aria-label={noteShowing ? "Hide their note" : "Open their note"}
-            className={`${barButton} ${noteShowing ? "bg-[var(--yellow)]" : ""}`}
+            className={`${barButton} ${noteShowing ? "bg-[var(--tint)]" : ""}`}
           >
             {noteIcon}
           </button>
@@ -141,7 +141,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
             onClick={() => (switchClient(null), setOpen(false))}
             title="Close this client: pauses their timer and closes their note"
             aria-label="Close this client"
-            className="border-l-2 border-[var(--ink)] px-2 text-base font-bold leading-none hover:bg-[var(--yellow)]"
+            className="border-l border-[var(--line)] px-2 text-base font-bold leading-none hover:bg-[var(--tint)]"
           >
             ×
           </button>
@@ -151,17 +151,17 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
   );
 }
 
-const barButton = "flex items-center border-l-2 border-[var(--ink)] px-2 hover:bg-[var(--yellow)]";
+const barButton = "flex items-center border-l border-[var(--line)] px-2 hover:bg-[var(--tint)]";
 
 const noteIcon = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4 shrink-0" aria-hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden>
     <path d="M13.4 2H4v20h16v-9.4" />
     <path d="M21.4 5.6a2 2 0 0 0-2.8-2.8L13 8.4V11h2.6Z" />
   </svg>
 );
 
 const paletteIcon = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4 shrink-0" aria-hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden>
     <path d="M12 2a10 10 0 0 0 0 20c1.4 0 2-1 2-2 0-1.5-1.5-2-1.5-3.5S14 14 16 14h2a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z" />
     <circle cx="7.5" cy="10.5" r="1.2" fill="currentColor" />
     <circle cx="11" cy="6.5" r="1.2" fill="currentColor" />
@@ -193,14 +193,14 @@ function PaletteColors({ client, name }: { client: string | null; name: string |
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => setCopied(text), () => setCopied("failed"));
 
   return (
-    <div role="dialog" aria-label="Root colors" className="manga-menu flex w-[min(22rem,calc(100vw-2rem))] flex-col">
-      <div className="flex items-center justify-between gap-2 border-b-2 border-[var(--ink)] px-3 py-2">
+    <div role="dialog" aria-label="Root colors" className="ui-menu flex w-[min(22rem,calc(100vw-2rem))] flex-col">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="manga-label shrink-0">:root</span>
-          <span className="truncate text-xs font-bold text-[var(--ink-soft)]">{name ?? "No client"}</span>
+          <span className="ui-tag shrink-0">:root</span>
+          <span className="truncate text-xs font-bold text-[var(--soft)]">{name ?? "No client"}</span>
         </span>
         {colors.length > 1 && (
-          <button type="button" onClick={() => copy(all)} className="shrink-0 text-xs font-bold underline hover:text-[var(--red-strong)]">
+          <button type="button" onClick={() => copy(all)} className="shrink-0 text-xs font-bold underline hover:text-[var(--accent)]">
             {copied === all ? "Copied all!" : "Copy all"}
           </button>
         )}
@@ -213,21 +213,21 @@ function PaletteColors({ client, name }: { client: string | null; name: string |
                 type="button"
                 onClick={() => copy(hex)}
                 title={`Copy ${hex}`}
-                className="flex w-full items-center gap-2 border-2 border-[var(--ink)] px-2 py-1 text-left hover:bg-[var(--yellow)]"
+                className="flex w-full items-center gap-2 rounded-md border border-[var(--line)] px-2 py-1 text-left hover:bg-[var(--tint)]"
               >
-                <span aria-hidden className="h-6 w-6 shrink-0 border-2 border-[var(--ink)]" style={{ background: hex }} />
+                <span aria-hidden className="h-6 w-6 shrink-0 border border-[var(--line)]" style={{ background: hex }} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-mono text-sm font-bold">{copied === hex ? "Copied!" : hex}</span>
-                  <span className="block text-xs text-[var(--ink-soft)]">{names.join(", ")}</span>
+                  <span className="block text-xs text-[var(--soft)]">{names.join(", ")}</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="px-3 py-2 text-sm text-[var(--ink-soft)]">No colors yet: add some in the Color Palette tool.</p>
+        <p className="px-3 py-2 text-sm text-[var(--soft)]">No colors yet: add some in the Color Palette tool.</p>
       )}
-      {copied === "failed" && <p className="px-3 pb-2 text-xs font-bold text-[var(--red-strong)]">Couldn’t copy.</p>}
+      {copied === "failed" && <p className="px-3 pb-2 text-xs font-bold text-[var(--danger)]">Couldn’t copy.</p>}
     </div>
   );
 }
@@ -242,13 +242,13 @@ function ClientMenu({ client, onPick, onOpenNote }: { client: string | null; onP
   }, [notes, query]);
   const shown = matches.slice(0, SHOWN);
 
-  const row = "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--yellow)]";
+  const row = "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--tint)]";
   return (
-    <div role="dialog" aria-label="Switch client" className="manga-menu flex max-h-[min(30rem,calc(100vh-9rem))] w-[min(22rem,calc(100vw-2rem))] flex-col">
-      <div className="flex items-center justify-between gap-2 border-b-2 border-[var(--ink)] px-3 py-2">
-        <span className="manga-label">Switch client</span>
+    <div role="dialog" aria-label="Switch client" className="ui-menu flex max-h-[min(30rem,calc(100vh-9rem))] w-[min(22rem,calc(100vw-2rem))] flex-col">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-2">
+        <span className="ui-tag">Switch client</span>
         {client && (
-          <button type="button" onClick={onOpenNote} className="text-xs font-bold underline hover:text-[var(--red-strong)]">
+          <button type="button" onClick={onOpenNote} className="text-xs font-bold underline hover:text-[var(--accent)]">
             Open their note
           </button>
         )}
@@ -259,41 +259,41 @@ function ClientMenu({ client, onPick, onOpenNote }: { client: string | null; onP
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search clients…"
         aria-label="Search clients"
-        className="mx-3 my-2 border-2 border-[var(--ink)] bg-[var(--panel)] px-2 py-1 text-sm outline-none focus:bg-[var(--yellow)]/30"
+        className="mx-3 my-2 rounded-md border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-sm outline-none focus:bg-[var(--tint)]"
       />
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t-2 border-dashed border-[var(--ink)]/30">
+      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-dashed border-[var(--line)]">
         {!query && (
           <li>
-            <button type="button" onClick={() => onPick(null)} aria-current={!client} className={`${row} ${!client ? "bg-[var(--yellow)]/50" : ""}`}>
+            <button type="button" onClick={() => onPick(null)} aria-current={!client} className={`${row} ${!client ? "bg-[var(--tint)]" : ""}`}>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold">No client</span>
-                <span className="block text-xs text-[var(--ink-soft)]">General palette and timer{timerNote(null) && ` · ${timerNote(null)}`}</span>
+                <span className="block text-xs text-[var(--soft)]">General palette and timer{timerNote(null) && ` · ${timerNote(null)}`}</span>
               </span>
-              {!client && <span className="manga-sticker">Working on</span>}
+              {!client && <span className="ui-badge">Working on</span>}
             </button>
           </li>
         )}
-        {notes === undefined && <li className="px-3 py-2 text-sm text-[var(--ink-soft)]">Loading…</li>}
+        {notes === undefined && <li className="px-3 py-2 text-sm text-[var(--soft)]">Loading…</li>}
         {shown.map((n) => {
           const current = n.id === client;
           const timer = timerNote(n.id);
           return (
             <li key={n.id}>
-              <button type="button" onClick={() => onPick(n.id)} aria-current={current} className={`${row} ${current ? "bg-[var(--yellow)]/50" : ""}`}>
+              <button type="button" onClick={() => onPick(n.id)} aria-current={current} className={`${row} ${current ? "bg-[var(--tint)]" : ""}`}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-[family-name:var(--font-display)]">{displayTitle(n)}</span>
-                  <span className="block truncate text-xs text-[var(--ink-soft)]">
+                  <span className="block truncate font-semibold">{displayTitle(n)}</span>
+                  <span className="block truncate text-xs text-[var(--soft)]">
                     edited {relativeTime(n.updatedAt)}
                     {timer && ` · ${timer}`}
                   </span>
                 </span>
-                {current && <span className="manga-sticker">Working on</span>}
+                {current && <span className="ui-badge">Working on</span>}
               </button>
             </li>
           );
         })}
-        {notes && !matches.length && <li className="px-3 py-2 text-sm text-[var(--ink-soft)]">No client matches “{query}”.</li>}
-        {matches.length > SHOWN && <li className="px-3 py-2 text-xs text-[var(--ink-soft)]">{matches.length - SHOWN} more: search to find them.</li>}
+        {notes && !matches.length && <li className="px-3 py-2 text-sm text-[var(--soft)]">No client matches “{query}”.</li>}
+        {matches.length > SHOWN && <li className="px-3 py-2 text-xs text-[var(--soft)]">{matches.length - SHOWN} more: search to find them.</li>}
       </ul>
     </div>
   );

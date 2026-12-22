@@ -94,7 +94,7 @@ const PRESETS: { label: string; minutes: number }[] = [
 
 function ClockIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4 shrink-0" aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden>
       <circle cx="12" cy="13" r="8" />
       <path d="M12 9v4l2.5 2M9 2h6" />
     </svg>
@@ -102,9 +102,9 @@ function ClockIcon() {
 }
 
 const smallButton =
-  "border-2 border-[var(--ink)] bg-[var(--panel)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] hover:bg-[var(--yellow)] active:translate-x-[1px] active:translate-y-[1px]";
+  "rounded-md border border-[var(--line)] bg-[var(--raised)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] hover:bg-[var(--tint)]";
 const numberInput =
-  "w-16 border-2 border-[var(--ink)] bg-[var(--panel)] px-2 py-1 text-center font-[family-name:var(--font-display)] text-lg outline-none focus:bg-[var(--yellow)]/30";
+  "w-16 rounded-md border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-center font-semibold text-lg outline-none focus:bg-[var(--tint)]";
 
 /** `client`: the open client's name, which the timer is for (null: no client open). */
 export default function ClientTimer({ client }: { client: string | null }) {
@@ -179,7 +179,7 @@ export default function ClientTimer({ client }: { client: string | null }) {
   const whose = client ? (
     <span className="max-w-36 truncate text-xs font-bold">{client}</span>
   ) : (
-    <span className="text-xs font-bold text-[var(--ink-soft)]">No client</span>
+    <span className="text-xs font-bold text-[var(--soft)]">No client</span>
   );
   const progress = state && state.totalMs ? Math.min(1, left / state.totalMs) : 0;
 
@@ -189,12 +189,12 @@ export default function ClientTimer({ client }: { client: string | null }) {
         <div
           role="dialog"
           aria-label="Client timer"
-          className="w-72 max-w-full border-[3px] border-[var(--ink)] bg-[var(--panel)] p-3 shadow-[4px_4px_0_var(--ink)]"
+          className="w-72 max-w-full rounded-md border border-[var(--line)] bg-[var(--panel)] p-3 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="manga-label shrink-0">Timer</span>
-              {client ? <span className="truncate font-[family-name:var(--font-display)] text-sm">{client}</span> : <span className="text-sm font-bold text-[var(--ink-soft)]">No client</span>}
+              <span className="ui-tag shrink-0">Timer</span>
+              {client ? <span className="truncate font-semibold text-sm">{client}</span> : <span className="text-sm font-bold text-[var(--soft)]">No client</span>}
             </span>
             <button type="button" onClick={() => setOpen(false)} className="px-1 text-lg font-bold leading-none" aria-label="Close">
               ×
@@ -202,7 +202,7 @@ export default function ClientTimer({ client }: { client: string | null }) {
           </div>
 
           {state && (
-            <div className="mb-3 flex flex-wrap gap-1.5 border-b-2 border-dashed border-[var(--ink)]/30 pb-3">
+            <div className="mb-3 flex flex-wrap gap-1.5 border-b border-dashed border-[var(--line)] pb-3">
               {done ? null : running ? (
                 <button type="button" className={smallButton} onClick={pause}>
                   Pause
@@ -224,7 +224,7 @@ export default function ClientTimer({ client }: { client: string | null }) {
             </div>
           )}
 
-          <p className="mb-3 text-xs text-[var(--ink-soft)]">
+          <p className="mb-3 text-xs text-[var(--soft)]">
             {client ? "This client's own timer." : "The general timer, for when no client is open."} Switch client at the bottom right.
           </p>
 
@@ -243,7 +243,7 @@ export default function ClientTimer({ client }: { client: string | null }) {
               Minutes
               <input type="number" min={0} max={59} value={minutes} onChange={(e) => setMinutes(e.target.value)} className={`${numberInput} mt-1 block`} />
             </label>
-            <button type="submit" className="ml-auto bg-[var(--red-strong)] px-3 py-1.5 text-sm font-bold text-white hover:bg-[var(--red-deep)]">
+            <button type="submit" className="ml-auto bg-[var(--accent)] px-3 py-1.5 text-sm font-bold text-[var(--on-accent)] hover:bg-blue-700">
               {state ? "Restart" : "Start"}
             </button>
           </form>
@@ -263,26 +263,26 @@ export default function ClientTimer({ client }: { client: string | null }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         title={state ? "Timer: click for pause, add time or stop" : "Set a countdown timer"}
-        className={`relative flex items-center gap-2 overflow-hidden border-[3px] border-[var(--ink)] px-3 py-2 text-[var(--ink)] shadow-[4px_4px_0_var(--ink)] transition-[transform,box-shadow] duration-[120ms] hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--red)] ${
-          done ? "animate-pulse bg-[var(--red-strong)] text-white" : "bg-[var(--panel)]"
+        className={`relative flex items-center gap-2 overflow-hidden rounded-md border border-[var(--line)] px-3 py-2 shadow-lg transition-colors duration-[120ms] ${
+          done ? "animate-pulse bg-[var(--danger)] text-[var(--on-danger)]" : "border-[var(--band-line)]! bg-[var(--band)] text-[var(--ink)] hover:bg-[var(--tint)]"
         }`}
       >
         <ClockIcon />
         {state ? (
           <>
-            <span className="font-[family-name:var(--font-display)] text-base tabular-nums" aria-live="off">
+            <span className="font-semibold text-base tabular-nums" aria-live="off">
               {done ? "Time's up" : format(left)}
             </span>
             {whose}
-            {!running && !done && <span className="manga-sticker">Paused</span>}
+            {!running && !done && <span className="ui-badge">Paused</span>}
             {/* How much of the set time is left. */}
             {!done && (
-              <span aria-hidden className="absolute bottom-0 left-0 h-[3px] bg-[var(--red)]" style={{ width: `${progress * 100}%` }} />
+              <span aria-hidden className="absolute bottom-0 left-0 h-[3px] bg-[var(--accent)]" style={{ width: `${progress * 100}%` }} />
             )}
           </>
         ) : (
           <>
-            <span className="font-[family-name:var(--font-display)] text-sm">Timer</span>
+            <span className="font-semibold text-sm">Timer</span>
             {whose}
           </>
         )}

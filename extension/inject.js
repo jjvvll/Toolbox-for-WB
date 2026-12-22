@@ -189,10 +189,10 @@ function tbPick(kind) {
   if (window.__tbPicking) return;
   window.__tbPicking = true;
   var box = document.createElement("div");
-  box.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #e11d48;background:rgba(225,29,72,.14);left:0;top:0;width:0;height:0";
+  box.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #3f8fd8;background:rgba(63,143,216,.16);left:0;top:0;width:0;height:0";
   var tip = document.createElement("div");
   tip.textContent = "Click the element to use. Up/Down arrows: parent/child. Esc cancels.";
-  tip.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;left:50%;top:12px;transform:translateX(-50%);background:#111;color:#fff;font:600 13px system-ui;padding:6px 12px;border-radius:6px";
+  tip.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;left:50%;top:12px;transform:translateX(-50%);background:#1f2226;color:#e9ebee;font:600 13px system-ui;padding:6px 12px;border-radius:6px";
   document.documentElement.append(box, tip);
   var current = null;
   function selectorOf(el) {

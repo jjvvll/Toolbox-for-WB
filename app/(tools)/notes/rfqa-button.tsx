@@ -79,7 +79,7 @@ export default function RfqaButton({
         type="button"
         onClick={() => void open()}
         title="Generate the RFQA hand-off notes"
-        className={`border-2 border-zinc-900 bg-[var(--panel)] font-bold text-[var(--ink)] ${
+        className={`rounded-md border border-zinc-300 bg-[var(--raised)] font-bold text-[var(--ink)] ${
           compact ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm"
         }`}
       >
@@ -87,9 +87,9 @@ export default function RfqaButton({
       </button>
       {shown && (
         <Modal onClose={close} label="RFQA notes" className="max-w-xl">
-          <div className="manga-titlebar px-4 py-2.5">
+          <div className="ui-titlebar px-4 py-2.5">
             <h2 className="flex-1">RFQA notes</h2>
-            <button type="button" onClick={close} aria-label="Close" className="manga-barbutton">
+            <button type="button" onClick={close} aria-label="Close" className="ui-bar-button">
               ✕
             </button>
           </div>
@@ -100,7 +100,7 @@ export default function RfqaButton({
           ) : (
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-4">
             {warnings.length > 0 && (
-              <ul className="list-disc border-2 border-[var(--ink)] bg-[#fff6c2] py-2 pl-7 pr-3 text-xs font-bold text-[var(--ink)]">
+              <ul className="list-disc rounded-md border border-amber-200 bg-amber-50 py-2 pl-7 pr-3 text-xs font-medium text-amber-800">
                 {warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
@@ -110,17 +110,17 @@ export default function RfqaButton({
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={Math.min(24, text.split("\n").length + 1)}
-              className="w-full border-2 border-zinc-900 bg-background p-3 font-mono text-sm"
+              className="w-full rounded-md border border-zinc-300 bg-background p-3 font-mono text-sm"
               aria-label="RFQA notes"
             />
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-auto text-xs text-zinc-500">{copied}</span>
               {edited && (
-                <button type="button" onClick={() => setText(rfqaText(parts))} className="border-2 border-zinc-900 bg-[var(--panel)] px-3 py-1.5 text-sm font-bold">
+                <button type="button" onClick={() => setText(rfqaText(parts))} className="rounded-md border border-zinc-300 bg-[var(--raised)] px-3 py-1.5 text-sm font-bold">
                   Reset
                 </button>
               )}
-              <button type="button" onClick={() => copy(false)} className="border-2 border-zinc-900 bg-[var(--panel)] px-3 py-1.5 text-sm font-bold">
+              <button type="button" onClick={() => copy(false)} className="rounded-md border border-zinc-300 bg-[var(--raised)] px-3 py-1.5 text-sm font-bold">
                 Copy plain text
               </button>
               <button

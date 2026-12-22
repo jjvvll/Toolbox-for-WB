@@ -40,14 +40,14 @@ export default function FoldersDialog({
   useEffect(() => input.current?.focus(), []);
   return (
     <Modal onClose={onClose} label="Folders" className="max-w-lg">
-      <div className="manga-titlebar justify-between px-4 py-2.5">
+      <div className="ui-titlebar justify-between px-4 py-2.5">
         <h2>Folders</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="manga-barbutton">
+        <button type="button" onClick={onClose} aria-label="Close" className="ui-bar-button">
           ✕
         </button>
       </div>
       <form
-        className="flex gap-2 border-b-2 border-[var(--ink)] p-4"
+        className="flex gap-2 border-b border-[var(--line)] p-4"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
@@ -61,7 +61,7 @@ export default function FoldersDialog({
           onChange={(e) => setName(e.target.value)}
           placeholder="New folder name"
           aria-label="New folder name"
-          className="min-w-0 flex-1 border-2 border-zinc-900 bg-background px-3 py-1.5 text-sm outline-none"
+          className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-background px-3 py-1.5 text-sm outline-none"
         />
         <button type="submit" disabled={!name.trim()} className="bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-45">
           Add
@@ -73,7 +73,7 @@ export default function FoldersDialog({
   );
 }
 
-const smallButton = "border-2 border-zinc-900 bg-[var(--panel)] px-2 py-1 text-xs font-bold disabled:opacity-30";
+const smallButton = "rounded-md border border-zinc-300 bg-[var(--raised)] px-2 py-1 text-xs font-bold disabled:opacity-30";
 
 /** The folders, rearranged by dragging a row's handle or with its arrow buttons. */
 function FolderList({ folders, countIn, onRemove }: { folders: Folder[]; countIn: (folderId: string) => number; onRemove: (folder: Folder) => void }) {
@@ -247,7 +247,7 @@ function FolderList({ folders, countIn, onRemove }: { folders: Folder[]; countIn
                   type="button"
                   onClick={() => onRemove(f)}
                   aria-label={`Delete ${f.name}`}
-                  className="border-2 border-[var(--red-deep)] bg-[var(--panel)] px-2 py-1 text-xs font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)]"
+                  className="rounded-md border border-[var(--danger)] bg-[var(--raised)] px-2 py-1 text-xs font-bold text-[var(--danger)] hover:bg-[var(--tint)]"
                 >
                   Delete
                 </button>

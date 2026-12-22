@@ -58,16 +58,16 @@ export default function CopyMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`border-2 border-zinc-900 bg-[var(--panel)] font-bold text-[var(--ink)] ${
+        className={`rounded-md border border-zinc-300 bg-[var(--raised)] font-bold text-[var(--ink)] ${
           compact ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm"
-        } ${copied ? "!bg-[var(--yellow)]" : ""}`}
+        } ${copied ? "!bg-[var(--tint)] !text-[var(--accent)]" : ""}`}
       >
         {copied ?? "Copy ▾"}
       </button>
       {open && (
         <div
           role="menu"
-          className="manga-menu absolute right-0 z-20 mt-1 w-48 overflow-hidden py-1"
+          className="ui-menu absolute right-0 z-20 mt-1 w-48 overflow-hidden py-1"
         >
           {(["Markdown", "plain text"] as const).map((kind) => (
             <button

@@ -68,7 +68,7 @@ export function FormatBar({ editor, hint }: { editor: Editor | null; hint?: stri
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => editor && b.run(editor)}
       className={`flex h-7 min-w-7 items-center justify-center px-1.5 text-sm transition-colors disabled:opacity-30 ${
-        b.active ? "bg-[var(--ink)] text-[var(--panel)]" : "text-zinc-600 enabled:hover:bg-zinc-200"
+        b.active ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-zinc-600 enabled:hover:bg-zinc-200"
       } ${b.className ?? ""}`}
     >
       {b.label}

@@ -9,7 +9,7 @@ export default function ToolsLayout({ children }: LayoutProps<"/">) {
           wide screens, a row of tabs above the page otherwise. */}
       <ToolRails />
       <ToolTabs />
-      {/* A solid manga panel keeps tools readable over the background art. */}
+      {/* A solid panel keeps tools readable over the background art. */}
       <ToolPanel>{children}</ToolPanel>
       {/* The open note floats above every tool until it's closed. */}
       <NoteWindowLoader />

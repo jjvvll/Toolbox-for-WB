@@ -110,7 +110,7 @@ function useOpenNote(id: string) {
   return current;
 }
 
-const headerButton = "manga-barbutton text-sm";
+const headerButton = "ui-bar-button text-sm";
 const noteIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4 shrink-0" aria-hidden>
     <path d="M13.4 2H4v20h16v-9.4" />
@@ -165,7 +165,7 @@ export default function NoteWindow() {
       <button
         type="button"
         onClick={() => setMinimized(false)}
-        className="fixed bottom-4 right-4 z-40 flex max-w-72 items-center gap-2 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm text-[var(--ink)] shadow-[4px_4px_0_var(--ink)] transition-[transform,box-shadow] duration-[120ms] hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--red)]"
+        className="fixed bottom-4 right-4 z-40 flex max-w-72 items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--tint)] px-4 py-2.5 font-semibold text-sm text-[var(--ink)] shadow-lg hover:border-[var(--accent)] transition-colors duration-[120ms]"
         title="Open the note"
       >
         {noteIcon}
@@ -210,11 +210,11 @@ function OpenNote({ id, wide }: { id: string; wide: boolean }) {
       <div ref={wheelGuard} className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center gap-3 p-4">
         <section
           aria-label={`Note: ${displayTitle(note ?? { title: "" })}`}
-          className={`manga-window manga-dark pointer-events-auto flex h-[min(94vh,64rem)] min-w-0 flex-1 flex-col overflow-hidden text-foreground ${
+          className={`ui-window pointer-events-auto flex h-[min(94vh,64rem)] min-w-0 flex-1 flex-col overflow-hidden text-foreground ${
             wide ? "max-w-[76rem]" : "max-w-[54rem]"
           }`}
         >
-          <header className="manga-titlebar shrink-0 flex-wrap gap-2 px-3 py-1.5 sm:flex-nowrap">
+          <header className="ui-titlebar shrink-0 flex-wrap gap-2 px-3 py-1.5 sm:flex-nowrap">
             {noteIcon}
             {note ? <TitleInput key={loaded.read} note={note} saveRef={saveRef} /> : <span className="flex-1" />}
             <StartClient noteId={id} />
@@ -240,7 +240,7 @@ function OpenNote({ id, wide }: { id: string; wide: boolean }) {
               <FormatBar key={active?.id ?? "none"} editor={active?.editor ?? null} hint="Click a field to format it" />
             </div>
             {/* Page 1: the note. Page 2: compliance guidelines to highlight and check off. */}
-            <div role="tablist" aria-label="Note pages" className="manga-tabs m-1.5 shrink-0 text-xs">
+            <div role="tablist" aria-label="Note pages" className="ui-tabs m-1.5 shrink-0 text-xs">
               {([
                 [false, "Note"],
                 [true, "Compliance"],
@@ -293,7 +293,7 @@ function TitleInput({ note, saveRef }: { note: Note; saveRef: RefObject<SaveNote
       autoFocus={!note.title && !note.text}
       placeholder="Title (client or ticket name)"
       aria-label="Note title"
-      className="note-title manga-title"
+      className="note-title ui-title"
     />
   );
 }

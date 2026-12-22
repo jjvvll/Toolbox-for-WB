@@ -105,14 +105,14 @@ function readSavedPalette() {
   }
 }
 
-// A stamped manga button; the chosen one is red (see .manga-chip in globals.css, keyed on aria-pressed).
-const chip = (active: boolean) => `manga-chip${active ? " manga-chip-on" : ""}`;
+// A choice button; the chosen one is filled (see .ui-chip in globals.css).
+const chip = (active: boolean) => `ui-chip${active ? " ui-chip-on" : ""}`;
 
 /** One level of the library's filters: a label, then its choices. */
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="manga-label w-24 shrink-0 text-center">{label}</span>
+      <span className="ui-tag w-24 shrink-0">{label}</span>
       {children}
     </div>
   );
@@ -227,7 +227,7 @@ export default function SectionsTool() {
 
   return (
     <div className="mt-8 flex flex-col gap-5">
-      <div className="glass-panel flex flex-col gap-3 p-4">
+      <div className="ui-box flex flex-col gap-3 p-4">
         <FilterRow label="Template">
           {SITE_TEMPLATES.map((t) => (
             <button
@@ -341,14 +341,14 @@ export default function SectionsTool() {
         )}
       </div>
 
-      {/* A narration box, as in a manga: the current choice, then how the designs work. */}
-      <div className="manga-caption flex flex-col gap-1 text-sm text-zinc-600" data-label="解説">
+      {/* The current choice, then how the designs work. */}
+      <div className="ui-callout flex flex-col gap-1 text-sm text-zinc-600">
         <h2 className="text-lg text-foreground">
           {currentTemplate.label} <span className="text-zinc-400">/</span> {style.label}{" "}
           <span className="text-zinc-400">/</span> {currentKind.label}{" "}
           <span className="text-zinc-400">/</span>{" "}
           {currentChoice.label}{" "}
-          <span className="manga-sticker ml-1 align-middle">{items.length} designs</span>
+          <span className="ui-badge ml-1 align-middle">{items.length} designs</span>
         </h2>
         <p>
           {style.hint} {currentKind.hint}
@@ -500,7 +500,7 @@ function PositionPicker({
               }`}
             >
               <span
-                className={`size-1.5 rounded-full ${active ? "bg-white" : "bg-zinc-400 dark:bg-zinc-500"}`}
+                className={`size-1.5 rounded-full ${active ? "bg-current" : "bg-zinc-400 dark:bg-zinc-500"}`}
               />
             </button>
           );
@@ -981,8 +981,8 @@ function Card({
   );
 
   return (
-    <li className="manga-panel flex flex-col overflow-hidden">
-      <div ref={ref} className="manga-tone relative bg-[var(--paper)]">
+    <li className="ui-tile flex flex-col overflow-hidden">
+      <div ref={ref} className="relative bg-[var(--ground)]">
         {doc && width > 0 ? (
           <PreviewFrame doc={doc} viewport={VIEWPORTS.desktop} width={width} title={snippet.name} />
         ) : (
@@ -994,12 +994,12 @@ function Card({
           aria-label={`Open ${snippet.name}`}
           className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
         />
-        {/* The panel number, in the corner like a manga panel's. */}
-        <span className="manga-panel-no" aria-hidden>
+        {/* The design's number, in the corner. */}
+        <span className="ui-number" aria-hidden>
           {String(index).padStart(2, "0")}
         </span>
       </div>
-      <div className="flex flex-col gap-2.5 border-t-[3px] border-[var(--ink)] p-3">
+      <div className="flex flex-col gap-2.5 border-t border-[var(--line)] p-3">
         {/* The name and the copy buttons share a row; the copy buttons never split up. */}
         <div className="flex items-center gap-2">
           <p className="mr-auto min-w-0 truncate text-sm font-bold" title={snippet.name}>
@@ -1090,7 +1090,7 @@ function Detail({
 
   return (
     <Modal onClose={onClose} label={snippet.name} className="max-w-7xl">
-      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--band-line)] bg-[var(--band)] px-4 py-3">
         <h2 className="mr-auto">{snippet.name}</h2>
         {position !== undefined && (
           <div className="mr-2 flex items-center gap-2">
@@ -1117,7 +1117,7 @@ function Detail({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="ml-1 border-2 border-[var(--ink)] bg-[var(--ink)] px-2 py-0.5 font-bold text-white hover:bg-[var(--yellow)] hover:text-[var(--ink)]"
+          className="ml-1 rounded-md border border-[var(--line)] px-2 py-0.5 font-bold hover:bg-[var(--tint)]"
         >
           ✕
         </button>

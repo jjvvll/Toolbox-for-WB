@@ -12,10 +12,10 @@ import { SyncBanner } from "../notes/sync-status";
 // Important links, saved in this browser first and then to the database, like notes
 // (the sync in notes/lib/sync.ts copies the `links` table too).
 
-const smallButtonClass = "border-2 border-zinc-900 bg-[var(--panel)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] hover:bg-[var(--yellow)] disabled:opacity-45";
+const smallButtonClass = "rounded-md border border-zinc-300 bg-[var(--raised)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] hover:bg-[var(--tint)] disabled:opacity-45";
 const chipClass = (active: boolean) =>
-  `flex items-center gap-1.5 border-2 px-3 py-1 text-sm font-bold ${
-    active ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-zinc-900 bg-[var(--panel)] text-[var(--ink)]"
+  `flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ${
+    active ? "border-[var(--line)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-zinc-300 bg-[var(--raised)] text-[var(--ink)]"
   }`;
 
 /** A web address from what was typed ("example.com" gets https://), or null. Only http(s), so a link can never run script. */
@@ -112,7 +112,7 @@ export default function LinksApp() {
       )}
 
       {visible.length === 0 ? (
-        <div className="manga-tone border-[3px] border-dashed border-zinc-900 px-6 py-12 text-center text-sm text-zinc-500">
+        <div className="rounded-md border border-dashed border-zinc-300 px-6 py-12 text-center text-sm text-zinc-500">
           {links.length === 0 ? "No links yet. Paste one above." : "No links match."}
         </div>
       ) : (
@@ -155,7 +155,7 @@ function LinkSection({
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-[var(--ink-soft)]">
+      <h2 className="mb-2 text-sm font-bold text-[var(--accent)]">
         {title} <span className="font-normal opacity-60">{links.length}</span>
       </h2>
       <ul className="flex flex-col gap-2">
@@ -184,16 +184,16 @@ function LinkRow({ link, onEdit }: { link: Link; onEdit: () => void }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-2 border-zinc-900 bg-[var(--panel)] px-3 py-2.5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-zinc-300 bg-[var(--panel)] px-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <a href={link.url} target="_blank" rel="noopener noreferrer" className="block truncate font-bold text-[var(--ink)] hover:text-[var(--red-deep)] hover:underline">
+        <a href={link.url} target="_blank" rel="noopener noreferrer" className="block truncate font-bold text-[var(--ink)] hover:text-[var(--accent)] hover:underline">
           {link.pinned && <span aria-label="Pinned" title="Pinned">★ </span>}
           {link.title.trim() || hostOf(link.url)}
         </a>
         <p className="truncate text-xs text-zinc-500" title={link.url}>
           {link.url}
         </p>
-        {link.note.trim() && <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--ink-soft)]">{link.note}</p>}
+        {link.note.trim() && <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--soft)]">{link.note}</p>}
         {waiting && (
           <p className="mt-1 text-[11px] text-amber-600" title="Saved in this browser; not in the database yet">
             ● not in database yet
@@ -201,14 +201,14 @@ function LinkRow({ link, onEdit }: { link: Link; onEdit: () => void }) {
         )}
       </div>
       <div className="flex shrink-0 flex-wrap gap-1.5">
-        <CopyButton text={link.url} className="rounded-none border-2 border-zinc-900 font-bold" />
+        <CopyButton text={link.url} className="font-bold" />
         <button type="button" className={smallButtonClass} onClick={() => db.links.update(link.id, { pinned: !link.pinned })} aria-pressed={link.pinned}>
           {link.pinned ? "Unpin" : "Pin"}
         </button>
         <button type="button" className={smallButtonClass} onClick={onEdit}>
           Edit
         </button>
-        <button type="button" onClick={remove} className="border-2 border-[var(--red-deep)] bg-[var(--panel)] px-2.5 py-1 text-xs font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)]">
+        <button type="button" onClick={remove} className="rounded-md border border-[var(--danger)] bg-[var(--raised)] px-2.5 py-1 text-xs font-bold text-[var(--danger)] hover:bg-[var(--tint)]">
           Delete
         </button>
       </div>
@@ -295,7 +295,7 @@ function AddLinkForm({ groups, defaultGroup }: { groups: string[]; defaultGroup:
   }
 
   return (
-    <form onSubmit={add} className="flex flex-col gap-3 border-[3px] border-[var(--ink)] p-4 shadow-[var(--shadow-hard)]">
+    <form onSubmit={add} className="flex flex-col gap-3 ui-box p-4">
       <LinkFields draft={draft} setDraft={(d) => (setDraft(d), setError(""))} groups={groups} idPrefix="add" />
       {error && <p className={errorClass}>{error}</p>}
       <div>
@@ -320,7 +320,7 @@ function EditLinkForm({ link, groups, onDone }: { link: Link; groups: string[]; 
   }
 
   return (
-    <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && onDone()} className="flex flex-col gap-3 border-[3px] border-[var(--red-deep)] bg-[var(--panel)] p-3">
+    <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && onDone()} className="flex flex-col gap-3 rounded-md border border-[var(--accent)] bg-[var(--panel)] p-3">
       <LinkFields draft={draft} setDraft={(d) => (setDraft(d), setError(""))} groups={groups} idPrefix={`edit-${link.id}`} />
       {error && <p className={errorClass}>{error}</p>}
       <div className="flex gap-2">

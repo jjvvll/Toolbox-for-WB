@@ -54,7 +54,7 @@ export default function QuickSearch({
         }}
         placeholder="Search notes by title, text, or #tag…"
         aria-label="Search notes"
-        className="w-full border-b-[3px] border-[var(--ink)] bg-transparent px-4 py-3.5 text-base font-bold outline-none"
+        className="w-full border-b border-[var(--line)] bg-transparent px-4 py-3.5 text-base font-bold outline-none"
       />
       <ul className="overflow-y-auto overscroll-contain p-1.5" role="listbox">
         {results.length === 0 && (
@@ -66,12 +66,12 @@ export default function QuickSearch({
               type="button"
               onMouseEnter={() => setActive(i)}
               onClick={() => choose(i)}
-              className={`flex w-full flex-col gap-0.5 border-2 px-3 py-2 text-left ${
-                i === current ? "border-[var(--ink)] bg-[var(--yellow)]" : "border-transparent"
+              className={`flex w-full flex-col gap-0.5 border px-3 py-2 text-left ${
+                i === current ? "border-[var(--accent)] bg-[var(--tint)]" : "border-transparent"
               }`}
             >
               <span className="flex items-center justify-between gap-3">
-                <span className="truncate font-[family-name:var(--font-display)] text-sm">{displayTitle(note)}</span>
+                <span className="truncate font-semibold text-sm">{displayTitle(note)}</span>
                 <span className="shrink-0 text-xs text-zinc-500">
                   {folderName(note.folderId) && `${folderName(note.folderId)} · `}
                   {relativeTime(note.updatedAt)}
@@ -84,7 +84,7 @@ export default function QuickSearch({
           </li>
         ))}
       </ul>
-      <p className="border-t-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-xs font-bold text-white">
+      <p className="border-t border-[var(--line)] bg-[var(--well)] px-4 py-2 text-xs text-[var(--soft)]">
         ↑↓ to move · Enter to open · Esc to close
       </p>
     </Modal>

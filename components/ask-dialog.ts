@@ -4,13 +4,13 @@
 
 /** Shared look of every modal dialog. Tailwind's reset removes the browser's centering margin, hence m-auto. */
 export const dialogClass =
-  // Manga style: the heavy ink border, red hard shadow and dotted backdrop come from globals.css (dialog:modal).
-  "m-auto border-4 border-[var(--ink)] bg-background p-0 text-foreground " +
+  // The shadow and the dimmed backdrop come from globals.css (dialog:modal).
+  "m-auto rounded-lg border border-[var(--line)] bg-background p-0 text-foreground " +
   // Scrolling over the backdrop or inside the dialog must not scroll the page behind it.
   "overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain";
 
 const buttonClass = "px-3 py-1.5 text-sm";
-const cancelClass = `${buttonClass} border-2 border-zinc-900 font-bold`;
+const cancelClass = `${buttonClass} rounded-md border border-zinc-300 font-bold`;
 const okClass = `${buttonClass} bg-blue-600 text-white hover:bg-blue-700`;
 const dangerClass = `${buttonClass} bg-red-600 text-white hover:bg-red-700`;
 

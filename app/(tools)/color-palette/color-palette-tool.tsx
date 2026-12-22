@@ -129,12 +129,12 @@ function PaletteOwner({ client }: { client: string | null }) {
   const summary = useNoteSummary(client);
   const name = client && summary ? displayTitle(summary) : null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 text-[var(--ink)] shadow-[4px_4px_0_var(--ink)]">
-      <span className="manga-label">Palette for</span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[var(--line)] bg-[var(--tint)] px-3 py-2 text-[var(--ink)]">
+      <span className="ui-tag">Palette for</span>
       {client && summary === undefined ? (
         <span className="text-sm">…</span>
       ) : name ? (
-        <span className="font-[family-name:var(--font-display)] text-base">{name}</span>
+        <span className="font-semibold text-base">{name}</span>
       ) : (
         <span className="text-base font-bold">No client</span>
       )}
@@ -709,7 +709,7 @@ function PropertyCard({ template, values, textCase, fonts, children }: {
   const v = (name: RootVarName) => rootHex(values, name, template);
   return (
     <div className="w-full max-w-xs overflow-hidden" style={{ background: v("--accent-card"), color: v("--typography-card"), fontFamily: cssFamily(fonts.body) }}>
-      <div className="relative flex aspect-[2/1] items-center justify-center bg-zinc-300 text-zinc-500">
+      <div className="relative flex aspect-[2/1] items-center justify-center bg-[#c3c8ce] text-[#5b626b]">
         <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <rect x="3" y="4" width="18" height="16" rx="2" />
           <circle cx="8.5" cy="9.5" r="1.5" />
@@ -873,7 +873,7 @@ function ColorSlot({ slot, pool }: { slot: Slot; pool: PoolGroup[] }) {
             role="dialog"
             aria-label={`Choose ${slot.label} color`}
             style={{ position: "fixed", top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: POPOVER_WIDTH }}
-            className="manga-menu manga-dark z-[80] p-2 text-foreground"
+            className="ui-menu z-[80] p-2 text-foreground"
           >
             <p className="mb-1.5 flex justify-between text-[11px] font-medium">
               {slot.label}
@@ -939,7 +939,7 @@ function CodePanel({ css, json }: { css: string; json: string }) {
         <CopyButton key={tab} text={code} label={tab === "css" ? "Copy CSS" : "Copy JSON"} className="ml-auto py-1.5 text-xs" />
       </div>
       <pre aria-label={tab === "css" ? "CSS variables" : "JSON"} tabIndex={0}
-        className="max-h-80 overflow-auto bg-[var(--paper)] p-3 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+        className="max-h-80 overflow-auto bg-[var(--well)] p-3 font-mono text-xs leading-relaxed text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
         {/* One text flow with real newlines, so selecting and copying by hand gives exactly the code. */}
         {code.split("\n").map((line, i) => (
           <Fragment key={i}>

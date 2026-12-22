@@ -1,61 +1,101 @@
+/* Night desk, the same tokens as the Toolbox (app/globals.css). */
+:root {
+  --ground: #161615; --well: #1b1b1a; --panel: #252523; --box: #2f2f2c; --raised: #42423d; --band: #3b392e; --band-line: #625e4a;
+  --ink: #efede4; --soft: #c4c1b5; --line: #53524b; --edge: #68665d; --control: #8f8d82;
+  --tint: #4b4833; --accent: #e8d88c; --accent-hover: #f0e3a5; --on-accent: #2b2610; --danger: #f29a8f; --ok: #8dd7b5; --warn: #f3bf99;
+  --mono: ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
 * { box-sizing: border-box }
-body { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: #111; background: #fffdf8 }
-.top { padding: 12px; border-bottom: 3px solid #111; background: #fff }
-.client { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.timer { font: 700 34px/1.1 ui-monospace, monospace; margin: 2px 0 }
-.timer.low { color: #b91c1c } .timer.paused { color: #666 }
-.bar { height: 6px; background: #e5e5e5; border: 1px solid #111 } .bar div { height: 100%; background: #2563eb; width: 0 }
-.status { font-size: 12px; color: #555; margin: 3px 0 8px }
+body { margin: 0; font: 13px/1.45 Geist, system-ui, sans-serif; color: var(--ink); background: var(--ground); scrollbar-color: var(--edge) transparent }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+::selection { background: #5f5830; color: #fff }
+
+/* ---------- controls ---------- */
+input, select, textarea, button { font: inherit; color: inherit }
+input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea { border: 1px solid var(--control); border-radius: 6px; padding: 5px 7px; background: var(--well); width: 100% }
+::placeholder { color: #a09d91 }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent) }
+textarea { height: 160px; font: 12px/1.45 var(--mono); resize: vertical; margin: 4px 0 }
+button, .filebtn { border: 1px solid var(--edge); border-radius: 6px; background: var(--raised); padding: 5px 10px; cursor: pointer; font-weight: 500; transition: background-color .12s }
+button:hover, .filebtn:hover { background: var(--tint) }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600 }
+button.primary:hover { background: var(--accent-hover) }
+button:disabled { opacity: .5; cursor: default }
+.filebtn { display: inline-block }
+label { font-weight: 500 }
+summary { cursor: pointer; font-weight: 600 }
+
+/* ---------- the client, at the top ---------- */
+.top { padding: 12px; border-bottom: 1px solid var(--band-line); background: var(--band) }
+.who { display: flex; gap: 6px; align-items: center }
+.client { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.who .client { flex: 1; min-width: 0 }
+.who select { width: 96px; padding: 3px 4px; font-size: 12px }
+.who button { padding: 2px 8px }
+.timer { font-size: 34px; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin: 4px 0 }
+.timer.low { color: var(--danger) } .timer.paused { color: var(--soft) }
+.bar { height: 4px; border-radius: 2px; background: var(--well); overflow: hidden }
+.bar div { height: 100%; background: var(--accent); width: 0 }
+.status { font-size: 12px; color: var(--soft); margin: 5px 0 8px }
+.source { font-size: 11px; margin: -4px 0 6px } .source.tab { color: var(--ok) } .source.db { color: var(--warn) }
 .swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px }
-.sw { width: 28px; height: 28px; border: 2px solid #111; cursor: pointer; padding: 0 }
-.sw:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 #111 }
-.banner { margin: 10px 12px; padding: 8px 10px; border: 2px solid #b91c1c; background: #fef2f2; color: #7f1d1d; font-weight: 600 }
-.tabs { display: flex; border-bottom: 2px solid #111 }
-.tabs button { flex: 1; padding: 8px; border: 0; background: #f4efe2; font-weight: 700; cursor: pointer; border-right: 2px solid #111 }
-.tabs button.on { background: #111; color: #fff }
-section { padding: 12px }
+.sw { width: 28px; height: 28px; border: 1px solid var(--control); padding: 0 }
+.sw:hover { outline: 2px solid var(--ink); outline-offset: 1px }
+.banner { margin: 10px 12px; padding: 8px 10px; border: 1px solid #6a3c3c; border-radius: 6px; background: #3b2a2b; color: #f9c4bd; font-weight: 500 }
+
+/* ---------- tabs and layout ---------- */
+.tabs { display: flex; gap: 2px; margin: 10px 12px 0; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--well) }
+.tabs button { flex: 1; padding: 6px; border-color: transparent; background: none; color: var(--soft) }
+.tabs button:hover { color: var(--ink); background: var(--panel) }
+.tabs button.on { background: var(--accent); color: var(--on-accent); font-weight: 600 }
+section { margin: 10px 12px 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }
 .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap }
-.row input, .row select { flex: 1; min-width: 0 }
-input, select, textarea, button { font: inherit }
-input:not([type=checkbox]), select, textarea { border: 2px solid #111; padding: 5px 7px; background: #fff; width: 100% }
-textarea { height: 160px; font: 12px ui-monospace, monospace; resize: vertical; margin: 4px 0 }
-button { border: 2px solid #111; background: #fff; padding: 5px 10px; cursor: pointer; font-weight: 600 }
-button:hover { background: #fde047 } button.primary { background: #2563eb; color: #fff } button.primary:hover { background: #1d4ed8 }
-.pills { display: flex; gap: 6px; margin: 8px 0 } .pills button { border-radius: 99px; padding: 3px 11px }
-.pills button.on { background: #e11d48; color: #fff; border-color: #111 }
-.check { display: flex; gap: 5px; align-items: center; font-weight: 600 } .check input { width: auto }
-label { font-weight: 600 }
-.label { font-weight: 700; margin: 12px 0 2px } .muted { color: #666; font-weight: 400 }
-.designs { max-height: 260px; overflow: auto; border: 2px solid #111; background: #fff }
-.designs h4 { margin: 0; padding: 4px 8px; background: #f4efe2; border-bottom: 1px solid #111; position: sticky; top: 0; font-size: 12px }
-.designs label { display: flex; gap: 7px; padding: 4px 8px; font-weight: 400; cursor: pointer; border-bottom: 1px solid #eee }
-.designs label:hover { background: #fef9c3 } .designs label input { width: auto; margin-top: 2px }
-.note { font-size: 12px; color: #555; min-height: 16px } .note.bad { color: #b91c1c; font-weight: 600 } .note.ok { color: #166534; font-weight: 600 }
-.who { display: flex; gap: 6px; align-items: center } .who .client { flex: 1; min-width: 0 } .who select { width: 96px; padding: 3px 4px; font-size: 12px; border: 2px solid #111; background: #fff } .who button { padding: 2px 8px }
-.cl { border: 2px solid #111; background: #fff; margin: 0 0 10px } .cl h3 { margin: 0; padding: 5px 8px; font-size: 12px; background: #f4efe2; border-bottom: 2px solid #111; display: flex; justify-content: space-between }
-.item { display: flex; gap: 7px; padding: 5px 8px; border-bottom: 1px solid #eee; align-items: flex-start } .item:last-child { border-bottom: 0 }
-.item input { margin-top: 2px; width: auto } .dot { width: 10px; height: 10px; border: 1px solid #111; border-radius: 50%; margin-top: 4px; flex: none }
-.item .t { flex: 1; white-space: pre-wrap; word-break: break-word } .item.done .t { text-decoration: line-through; color: #888 }
-details.sec { border: 2px solid #111; background: #fff; margin: 6px 0 } details.sec > summary { padding: 6px 8px; cursor: pointer; font-weight: 700; background: #f4efe2 }
-.rich { padding: 8px; max-height: 320px; overflow: auto; word-break: break-word } .rich p { margin: 0 0 6px } .rich ul, .rich ol { padding-left: 18px; margin: 0 0 6px } .rich mark { color: #111; padding: 0 2px }
-.rich a { color: #1d4ed8 } .sec .tools { padding: 0 8px 8px } .links { padding: 8px; margin: 0; list-style: none } .links li { margin-bottom: 3px; word-break: break-all }
-.source { font-size: 11px; margin: -4px 0 6px } .source.tab { color: #166534 } .source.db { color: #92400e }
-.colorlist{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0} .colorlist label{display:flex;align-items:center;gap:5px;font-size:11px} .colorlist input[type=color]{width:26px;height:20px;padding:0;border:1px solid #bbb;background:none} .colorlist b{font-weight:700} #colorsBox summary{cursor:pointer;font-weight:600;font-size:12px;margin-top:8px}
-.crow{display:flex;align-items:center;gap:6px;font-size:11px;width:100%} .crow select{flex:1;min-width:0;font-size:11px} .crow input[type=range]{width:70px} .dot2{width:14px;height:14px;border:1px solid #888;flex:none}
-#codeBox textarea,#aiBox textarea{width:100%;font:11px/1.4 ui-monospace,Consolas,monospace;box-sizing:border-box} .lbl{display:block;font-size:11px;font-weight:600;margin-top:6px} #codeBox summary,#aiBox summary{cursor:pointer;font-weight:600;font-size:12px;margin:8px 0} .pick{display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:11px} .pick button{flex:none}
-#codeBox textarea,#aiBox textarea{width:100%;font:11px/1.4 ui-monospace,Consolas,monospace;box-sizing:border-box} .lbl{display:block;font-size:11px;font-weight:600;margin-top:6px} #codeBox summary,#aiBox summary{cursor:pointer;font-weight:600;font-size:12px;margin:8px 0} .pick{display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:11px} .pick button{flex:none}
-#bundleBox summary{cursor:pointer;font-weight:600;font-size:12px;margin:8px 0} #bundleBox textarea{width:100%;font:11px/1.4 ui-monospace,Consolas,monospace;box-sizing:border-box}
-.filebtn{display:inline-block;padding:2px 8px;border:1px solid #888;cursor:pointer;font-size:12px;background:#f4f4f4}
+.row input:not([type=checkbox]), .row select { flex: 1; min-width: 0 }
+.check { display: flex; gap: 5px; align-items: center } .check input { width: auto }
+.label { font-weight: 600; margin: 12px 0 2px } .muted { color: var(--soft); font-weight: 400 }
+.lbl { display: block; font-size: 11px; font-weight: 500; margin-top: 6px }
+.note { font-size: 12px; color: var(--soft); min-height: 16px } .note.bad { color: var(--danger); font-weight: 500 } .note.ok { color: var(--ok); font-weight: 500 }
+.mono { font: 11px/1.4 var(--mono); word-break: break-all; border: 1px solid var(--line); border-radius: 6px; background: var(--well); padding: 5px 7px; margin-bottom: 4px }
 
-.place-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.place-grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 2px; }
-.place-cell { height: 18px; padding: 0; border: 1px solid #888; background: #fff; border-radius: 0; cursor: pointer; }
-.place-cell:hover { background: #ddd; }
-.place-cell.on { background: #222; }
+/* ---------- notes ---------- */
+.cl, details.sec { border: 1px solid var(--line); border-radius: 6px; background: var(--box); margin: 0 0 8px; overflow: hidden }
+.cl h3, details.sec > summary { background: var(--band) }
+.cl h3 { margin: 0; padding: 6px 8px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between }
+.item { display: flex; gap: 7px; padding: 5px 8px; border-bottom: 1px solid var(--line); align-items: flex-start } .item:last-child { border-bottom: 0 }
+.item input { margin-top: 2px; width: auto }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex: none }
+.item .t { flex: 1; white-space: pre-wrap; word-break: break-word } .item.done .t { text-decoration: line-through; color: #b6b3a7 }
+details.sec > summary { padding: 6px 8px }
+details.sec[open] > summary { border-bottom: 1px solid var(--line) }
+.rich { padding: 8px; max-height: 320px; overflow: auto; word-break: break-word } .rich p { margin: 0 0 6px } .rich ul, .rich ol { padding-left: 18px; margin: 0 0 6px }
+.rich mark { color: #111; padding: 0 2px } .rich mark * { color: inherit }
+a { color: var(--accent) }
+.sec .tools { padding: 0 8px 8px } .links { padding: 8px; margin: 0; list-style: none } .links li { margin-bottom: 3px; word-break: break-all }
 
-.mono { font: 11px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; border: 2px solid #111; background: #fff; padding: 4px 6px; margin-bottom: 4px }
-#pickResult textarea { width: 100%; font: 11px/1.4 ui-monospace, Consolas, monospace }
-#pickResult summary, #kitBox summary { cursor: pointer; font-weight: 600; font-size: 12px; margin: 8px 0 }
-.kititem { border: 2px solid #111; background: #fff; margin: 6px 0; padding: 5px 7px }
-.kititem .kh { display: flex; gap: 6px; align-items: center } .kititem input { flex: 1; min-width: 0; padding: 2px 5px; font-weight: 600 }
-.kititem button { padding: 1px 7px } .kititem .ks { font: 11px ui-monospace, Consolas, monospace; color: #555; word-break: break-all; margin-top: 3px }
+/* ---------- CSS tab ---------- */
+/* Each fold-out and the insert form is its own container. */
+#colorsBox, #codeBox, #aiBox, #bundleBox, #kitBox, #insertBox { border: 1px solid var(--line); border-radius: 6px; background: var(--box); margin: 8px 0; padding: 0 10px }
+#insertBox { padding-bottom: 8px }
+details[open]:is(#colorsBox, #codeBox, #aiBox, #bundleBox, #kitBox) { padding-bottom: 10px }
+.pills { display: flex; gap: 6px; margin: 8px 0 } .pills button { padding: 4px 11px }
+.pills button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600 }
+.designs { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--box) }
+.designs h4 { margin: 0; padding: 5px 8px; background: var(--band); color: var(--ink); border-bottom: 1px solid var(--line); position: sticky; top: 0; font-size: 12px; font-weight: 600 }
+.designs label { display: flex; gap: 7px; padding: 5px 8px; font-weight: 400; cursor: pointer; border-bottom: 1px solid var(--line) }
+.designs label:last-child { border-bottom: 0 }
+.designs label:hover { background: var(--tint) } .designs label input { width: auto; margin-top: 2px }
+#colorsBox summary, #codeBox summary, #aiBox summary, #bundleBox summary, #pickResult summary, #kitBox summary { font-size: 12px; margin: 8px 0 }
+#codeBox textarea, #aiBox textarea, #bundleBox textarea, #pickResult textarea { font: 11px/1.4 var(--mono) }
+.colorlist { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 }
+.crow { display: flex; align-items: center; gap: 6px; font-size: 11px; width: 100% } .crow select { flex: 1; min-width: 0; font-size: 11px } .crow input[type=range] { width: 70px }
+.dot2 { width: 14px; height: 14px; border: 1px solid var(--control); border-radius: 3px; flex: none }
+.pick { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; font-size: 11px } .pick button { flex: none }
+.place-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
+.place-grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 2px }
+.place-cell { height: 18px; padding: 0; border: 1px solid var(--control); border-radius: 3px; background: var(--well) }
+.place-cell.on { background: var(--accent); border-color: var(--accent) }
+.kititem { border: 1px solid var(--line); border-radius: 6px; background: var(--box); margin: 6px 0; padding: 6px 8px }
+.kititem .kh { display: flex; gap: 6px; align-items: center } .kititem input:not([type=checkbox]) { flex: 1; min-width: 0; padding: 2px 5px; font-weight: 500 }
+.kititem button { padding: 1px 7px } .kititem .ks { font: 11px var(--mono); color: var(--soft); word-break: break-all; margin-top: 3px }
+[hidden] { display: none !important }

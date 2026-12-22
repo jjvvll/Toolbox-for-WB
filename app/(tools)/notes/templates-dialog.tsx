@@ -38,20 +38,20 @@ export default function TemplatesDialog({
 
   return (
     <Modal onClose={onClose} label="Templates" className="max-w-4xl">
-      <div className="manga-titlebar justify-between px-4 py-2.5">
+      <div className="ui-titlebar justify-between px-4 py-2.5">
         <h2>Templates</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="manga-barbutton"
+          className="ui-bar-button"
         >
           ✕
         </button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <aside className="manga-tone flex shrink-0 flex-col gap-1 border-b-[3px] border-[var(--ink)] bg-[var(--paper)] p-2 sm:w-56 sm:border-b-0 sm:border-r-[3px]">
+        <aside className="flex shrink-0 flex-col gap-1 border-b border-[var(--line)] bg-[var(--well)] p-2 sm:w-56 sm:border-b-0 sm:border-r">
           <button
             type="button"
             onClick={create}
@@ -65,10 +65,10 @@ export default function TemplatesDialog({
                 <button
                   type="button"
                   onClick={() => setSelectedId(t.id)}
-                  className={`w-full truncate border-2 px-3 py-1.5 text-left text-sm font-bold ${
+                  className={`w-full truncate border px-3 py-1.5 text-left text-sm font-bold ${
                     selected?.id === t.id
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-white"
-                      : "border-transparent bg-[var(--panel)] hover:border-[var(--ink)] hover:bg-[var(--yellow)]"
+                      ? "border-[var(--line)] bg-[var(--accent)] text-[var(--on-accent)]"
+                      : "border-transparent bg-[var(--box)] hover:border-[var(--line)] hover:bg-[var(--tint)]"
                   }`}
                 >
                   {t.name || "Untitled template"}
@@ -118,7 +118,7 @@ function TemplateEditor({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-xs font-bold text-[var(--ink-soft)]">Template name</span>
+          <span className="text-xs font-bold text-[var(--soft)]">Template name</span>
           <input
             type="text"
             value={name}
@@ -127,7 +127,7 @@ function TemplateEditor({
               queue({ name: e.target.value.trim() || "Untitled template" });
             }}
             placeholder="e.g. Meeting notes, Daily log"
-            className="w-full border-2 border-zinc-900 bg-background px-3 py-1.5 text-base font-bold outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-background px-3 py-1.5 text-base font-bold outline-none"
           />
         </label>
         <button
@@ -143,7 +143,7 @@ function TemplateEditor({
         <button
           type="button"
           onClick={onDelete}
-          className="border-2 border-[var(--red-deep)] bg-[var(--panel)] px-3 py-1.5 text-sm font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)]"
+          className="rounded-md border border-[var(--danger)] bg-[var(--raised)] px-3 py-1.5 text-sm font-bold text-[var(--danger)] hover:bg-[var(--tint)]"
         >
           Delete
         </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AnimeResponse } from "@/app/api/anime/route";
 import type { AnimeSuggestion } from "@/app/api/anime/suggest/route";
@@ -455,6 +456,8 @@ function Backdrop({
   veil: number;
   sharpOpacity: number;
 }) {
+  // Behind the tools the art is only a hint, so it never competes with the work or the side rails.
+  const working = usePathname() !== "/";
   const layer = (pic: Picture, top: boolean) => (
     <div key={`${pic.url}-${top}`} className={`absolute inset-0 ${top ? "anime-fade-in" : ""}`}>
       {/* Soft, blurred fill for the whole viewport. */}
@@ -472,14 +475,13 @@ function Backdrop({
   );
 
   return (
-    // Paper, not white: the manga page texture (globals.css, body::before) sits on top of this.
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--paper)]">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--ground)]">
       {underlay && layer(underlay, false)}
       {current && layer(current, true)}
       {/* Veil: strong on the left (content side), lighter on the right so the art shows. */}
       <div
-        className="anime-veil absolute inset-0"
-        style={{ "--veil-right": `${veil}%` } as React.CSSProperties}
+        className={`absolute inset-0 ${working ? "bg-[var(--ground)]" : "anime-veil"}`}
+        style={working ? { opacity: 0.94 + veil / 1250 } : ({ "--veil-right": `${veil}%` } as React.CSSProperties)}
       />
     </div>
   );

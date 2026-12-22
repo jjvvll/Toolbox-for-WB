@@ -69,7 +69,7 @@ export function GlobalSyncBadge() {
   const look = lookFor(s, s.pending.size > 0 || s.pendingLog > 0, retryIn);
   const attention = look.tone === "warn" || look.tone === "bad";
   return (
-    <span className={`flex items-center gap-1.5 border-2 border-[var(--ink)] px-2 py-0.5 shadow-[2px_2px_0_var(--ink)] ${attention ? TONE[look.tone] : "bg-[var(--panel)] text-[var(--ink)]"}`}>
+    <span className={`flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2 py-0.5 ${attention ? TONE[look.tone] : "bg-[var(--panel)] text-[var(--ink)]"}`}>
       <span title={look.detail ?? look.text} className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold">
         <Dot tone={look.tone} />
         {look.text}
@@ -102,7 +102,7 @@ export function SyncBanner() {
       {look.detail && <span className="text-xs opacity-80">{look.detail}</span>}
       {look.tone === "ok" && <span className="text-xs opacity-70">Safe to close this page.</span>}
       {(look.tone === "warn" || look.tone === "bad") && (
-        <button type="button" onClick={syncNow} className="ml-auto rounded-md border border-current/30 px-2 py-0.5 text-xs font-medium hover:bg-white/50 dark:hover:bg-black/20">
+        <button type="button" onClick={syncNow} className="ml-auto rounded-md border border-current/30 px-2 py-0.5 text-xs font-medium hover:bg-white/10 dark:hover:bg-black/20">
           Retry now
         </button>
       )}

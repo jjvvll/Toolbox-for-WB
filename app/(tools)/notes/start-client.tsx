@@ -14,7 +14,7 @@ export default function StartClient({ noteId, compact = false }: { noteId: strin
     return (
       <span
         title="You're working on this client: their palette and timer are the ones showing"
-        className={`inline-flex shrink-0 items-center gap-1 border-2 border-[var(--ink)] bg-[var(--yellow)] font-bold text-[var(--ink)] ${size}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--accent)]/50 bg-[var(--tint)] font-bold text-[var(--accent)] ${size}`}
       >
         <span aria-hidden>●</span> Working on this
       </span>
@@ -29,7 +29,7 @@ export default function StartClient({ noteId, compact = false }: { noteId: strin
       }}
       onKeyDown={(e) => e.stopPropagation()}
       title="Start on this client: their palette and timer show, and the current client's timer pauses"
-      className={`inline-flex shrink-0 items-center gap-1 border-2 border-[var(--ink)] bg-[var(--panel)] font-bold text-[var(--ink)] hover:bg-(--yellow) hover:text-[#111] ${size}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--raised)] font-bold text-[var(--ink)] hover:bg-[var(--tint)] ${size}`}
     >
       <span aria-hidden>▶</span> Start on this client
     </button>

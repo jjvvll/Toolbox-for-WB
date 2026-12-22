@@ -8,19 +8,19 @@ document.getElementById("save").onclick = async () => {
     try {
       origins.push(new URL(/^https?:\/\//i.test(part) ? part : `https://${part}`).origin);
     } catch {
-      msg.style.color = "#b91c1c";
+      msg.style.color = "#f29a8f";
       msg.textContent = `"${part}" isn't a valid address.`;
       return;
     }
   }
   if (!origins.length) {
-    msg.style.color = "#b91c1c";
+    msg.style.color = "#f29a8f";
     msg.textContent = "Enter at least one address.";
     return;
   }
   input.value = [...new Set(origins)].join(" ");
   await chrome.storage.local.set({ appUrl: input.value });
   chrome.runtime.sendMessage({ type: "register-relay" });
-  msg.style.color = "#166534";
+  msg.style.color = "#8dd7b5";
   msg.textContent = "Saved. Reload the Toolbox tabs once.";
 };

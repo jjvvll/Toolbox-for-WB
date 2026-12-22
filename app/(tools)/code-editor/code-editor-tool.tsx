@@ -70,9 +70,6 @@ export default function CodeEditorTool() {
   const [monaco, setMonaco] = useState<Monaco | null>(null);
   const previewScroll = useRef({ x: 0, y: 0 });
 
-  // The app is light-only (manga style), so the editor and preview are too.
-  const dark = false;
-
   const current = files.find((f) => f.name === active) ?? files[0];
   const previewFile =
     (isHtml(current.name) ? current : files.find((f) => f.name === lastHtml)) ??
@@ -379,7 +376,7 @@ export default function CodeEditorTool() {
               // Not `value`: <Editor> would write each render's text back, erasing keys typed since that render.
               // This only seeds a file's model, and importFiles updates models that already exist.
               defaultValue={current.content}
-              theme={dark ? "vs-dark" : "light"}
+              theme="vs-dark"
               saveViewState
               loading={<p className="text-sm text-zinc-500">Loading editor…</p>}
               onMount={(editor, m) => {

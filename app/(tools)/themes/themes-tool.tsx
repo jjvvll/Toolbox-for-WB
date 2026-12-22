@@ -37,12 +37,12 @@ function readSavedPalette() {
   }
 }
 
-const chip = (active: boolean) => `manga-chip${active ? " manga-chip-on" : ""}`;
+const chip = (active: boolean) => `ui-chip${active ? " ui-chip-on" : ""}`;
 
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="manga-label w-24 shrink-0 text-center">{label}</span>
+      <span className="ui-tag w-24 shrink-0">{label}</span>
       {children}
     </div>
   );
@@ -103,7 +103,7 @@ export default function ThemesTool() {
 
   return (
     <div className="mt-8 flex flex-col gap-5">
-      <div className="glass-panel flex flex-col gap-3 p-4">
+      <div className="ui-box flex flex-col gap-3 p-4">
         <FilterRow label="Template">
           {SITE_TEMPLATES.map((t) => (
             <button
@@ -219,8 +219,8 @@ function Card({ data, design, part, theme, template, onOpen }: PreviewProps & { 
   const css = design[part];
 
   return (
-    <li className="manga-panel flex flex-col overflow-hidden">
-      <div ref={ref} className="manga-tone relative bg-[var(--paper)]">
+    <li className="ui-tile flex flex-col overflow-hidden">
+      <div ref={ref} className="relative bg-[var(--ground)]">
         {doc && width > 0 ? (
           <PreviewFrame doc={doc} viewport={VIEWPORTS.desktop} width={width} title={design.name} />
         ) : (
@@ -233,7 +233,7 @@ function Card({ data, design, part, theme, template, onOpen }: PreviewProps & { 
           className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
         />
       </div>
-      <div className="flex items-center gap-2 border-t-[3px] border-[var(--ink)] p-3">
+      <div className="flex items-center gap-2 border-t border-[var(--line)] p-3">
         <p className="mr-auto min-w-0 truncate text-sm font-bold">{design.name}</p>
         {html && <CopyButton text={html} label="Copy HTML" />}
         {css && <CopyButton text={css} label="Copy CSS" />}
@@ -277,7 +277,7 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
 
   return (
     <Modal onClose={onClose} label={design.name} className="max-w-7xl">
-      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--band-line)] bg-[var(--band)] px-4 py-3">
         <h2 className="mr-auto">{design.name}</h2>
         {parts.length > 1 &&
           parts.map((p) => (
@@ -311,7 +311,7 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="ml-1 border-2 border-[var(--ink)] bg-[var(--ink)] px-2 py-0.5 font-bold text-white hover:bg-[var(--yellow)] hover:text-[var(--ink)]"
+          className="ml-1 rounded-md border border-[var(--line)] px-2 py-0.5 font-bold hover:bg-[var(--tint)]"
         >
           ✕
         </button>
@@ -334,7 +334,7 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
                       aria-label={placeLabel({ x, y })}
                       title={placeLabel({ x, y })}
                       onClick={() => setPlace(on ? null : { x, y })}
-                      className={`h-5 w-7 border border-zinc-400 ${on ? "bg-zinc-800" : "bg-white hover:bg-zinc-200"}`}
+                      className={`h-5 w-7 border border-zinc-400 rounded-xs ${on ? "bg-[var(--accent)]" : "bg-[var(--well)] hover:bg-zinc-200"}`}
                     />
                   );
                 }),
@@ -351,7 +351,7 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
               const change = changes[name] ? splitColor(changes[name]) : null;
               return (
                 <div key={name} className="flex items-center gap-1.5 text-xs" title={`var(${name})`}>
-                  <span className="h-4 w-4 border border-zinc-400" style={{ background: change ? changes[name] : base }} />
+                  <span className="h-4 w-4 rounded-md border border-zinc-400" style={{ background: change ? changes[name] : base }} />
                   <span className={change ? "font-bold" : ""}>{name.replace(/^--/, "")}</span>
                   <select
                     value={change?.hex ?? ""}
@@ -363,7 +363,7 @@ function Detail({ data, design, first, theme, template, onClose }: PreviewProps 
                         return hex ? { ...rest, [name]: colorAt(hex, change?.opacity ?? 1) } : rest;
                       });
                     }}
-                    className="border border-zinc-300 bg-white px-1 py-0.5"
+                    className="rounded-md border border-zinc-300 bg-background px-1 py-0.5"
                   >
                     <option value="">As designed</option>
                     {allowed.map((c) => (

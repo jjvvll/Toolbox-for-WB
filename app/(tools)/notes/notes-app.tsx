@@ -20,10 +20,10 @@ import { displayTitle, noteMatcher, relativeTime } from "./lib/search";
 type Filter = { kind: "all" } | { kind: "unfiled" } | { kind: "folder"; id: string } | { kind: "tag"; tag: string };
 
 // Manga style: ink-bordered buttons (yellow on hover, from globals.css) and square chips.
-const smallButtonClass = "border-2 border-zinc-900 bg-[var(--panel)] px-2.5 py-1.5 text-xs font-bold text-[var(--ink)] disabled:opacity-45";
+const smallButtonClass = "rounded-md border border-zinc-300 bg-[var(--raised)] px-2.5 py-1.5 text-xs font-bold text-[var(--ink)] disabled:opacity-45";
 const chipClass = (active: boolean) =>
-  `flex items-center gap-1.5 border-2 px-3 py-1 text-sm font-bold ${
-    active ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-zinc-900 bg-[var(--panel)] text-[var(--ink)]"
+  `flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ${
+    active ? "border-[var(--line)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-zinc-300 bg-[var(--raised)] text-[var(--ink)]"
   }`;
 
 /** A small folder icon for the folder filters. */
@@ -221,13 +221,13 @@ export default function NotesApp() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search titles, links and notes"
             aria-label="Search notes"
-            className="w-full border-2 border-zinc-900 bg-background py-2 pl-3 pr-16 text-sm outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-background py-2 pl-3 pr-16 text-sm outline-none"
           />
           <button
             type="button"
             onClick={() => setQuickOpen(true)}
             title="Quick search (Ctrl+K)"
-            className="absolute right-2 top-1/2 -translate-y-1/2 border-2 border-zinc-900 bg-[var(--paper)] px-1.5 font-[family-name:var(--font-display)] text-[10px] text-[var(--ink)]"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-zinc-300 bg-[var(--well)] px-1.5 font-semibold text-[10px] text-[var(--ink)]"
           >
             Ctrl K
           </button>
@@ -274,7 +274,7 @@ export default function NotesApp() {
             onClick={() => setSelected(new Set())}
             disabled={notes.length === 0}
             title="Pick notes to delete"
-            className="border-2 border-[var(--red-deep)] bg-[var(--panel)] px-2.5 py-1.5 text-xs font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)] disabled:opacity-45"
+            className="rounded-md border border-[var(--danger)] bg-[var(--raised)] px-2.5 py-1.5 text-xs font-bold text-[var(--danger)] hover:bg-[var(--tint)] disabled:opacity-45"
           >
             Delete…
           </button>
@@ -295,18 +295,18 @@ export default function NotesApp() {
               {folderIcon} {f.name} <span className="text-xs opacity-60">{notes.filter((n) => n.folderId === f.id).length}</span>
             </button>
           ))}
-          <button type="button" onClick={addFolder} className="border-2 border-dashed border-[var(--red-deep)] bg-[var(--panel)] px-3 py-1 text-sm font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)]">
+          <button type="button" onClick={addFolder} className="rounded-md border border-dashed border-[var(--accent)] bg-[var(--raised)] px-3 py-1 text-sm font-bold text-[var(--accent)] hover:bg-[var(--tint)]">
             + New folder
           </button>
           {folders.length > 0 && (
-            <button type="button" onClick={() => setFoldersOpen(true)} title="Add, rename, rearrange or delete folders" className="px-2 py-1 text-sm font-bold text-[var(--ink-soft)] underline underline-offset-2 hover:text-[var(--red-deep)]">
+            <button type="button" onClick={() => setFoldersOpen(true)} title="Add, rename, rearrange or delete folders" className="px-2 py-1 text-sm font-bold text-[var(--soft)] underline underline-offset-2 hover:text-[var(--accent)]">
               Manage folders
             </button>
           )}
         </div>
         {currentFolder && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[var(--ink-soft)]">
+            <span className="text-[var(--soft)]">
               Folder <b>{currentFolder.name}</b>:
             </span>
             <button type="button" onClick={() => renameFolderWithPrompt(currentFolder)} className={smallButtonClass}>
@@ -315,7 +315,7 @@ export default function NotesApp() {
             <button
               type="button"
               onClick={() => removeFolder(currentFolder)}
-              className="border-2 border-[var(--red-deep)] bg-[var(--panel)] px-2.5 py-1.5 text-xs font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)]"
+              className="rounded-md border border-[var(--danger)] bg-[var(--raised)] px-2.5 py-1.5 text-xs font-bold text-[var(--danger)] hover:bg-[var(--tint)]"
             >
               Delete folder
             </button>
@@ -328,8 +328,8 @@ export default function NotesApp() {
                 key={tag}
                 type="button"
                 onClick={() => setFilter(isFilter({ kind: "tag", tag }) ? { kind: "all" } : { kind: "tag", tag })}
-                className={`border-2 border-[var(--ink)] px-2 py-0.5 text-xs font-bold ${
-                  isFilter({ kind: "tag", tag }) ? "bg-[var(--ink)] text-white" : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--yellow)]"
+                className={`rounded-md border border-[var(--line)] px-2 py-0.5 text-xs font-bold ${
+                  isFilter({ kind: "tag", tag }) ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[var(--well)] text-[var(--ink)] hover:bg-[var(--tint)]"
                 }`}
               >
                 #{tag} <span className="opacity-60">{count}</span>
@@ -363,7 +363,7 @@ export default function NotesApp() {
 
       {/* The grid */}
       {visibleNotes.length === 0 ? (
-        <div className="manga-tone flex flex-col items-center gap-3 border-[3px] border-dashed border-zinc-900 px-6 py-14 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-zinc-300 px-6 py-14 text-center">
           <p className="text-sm text-zinc-500">{notes.length === 0 ? "No notes yet." : "No notes match."}</p>
           {notes.length === 0 && (
             <button type="button" onClick={addNote} className="bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
@@ -440,8 +440,8 @@ function SelectionBar({
     return () => document.removeEventListener("keydown", onKey);
   }, [onCancel]);
   return (
-    <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 border-[3px] border-[var(--ink)] bg-[var(--red-strong)] px-3 py-2 text-sm text-white shadow-[var(--shadow-hard)]">
-      <span className="font-[family-name:var(--font-display)]">{count} selected</span>
+    <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-md border border-[var(--accent)] bg-[var(--tint)] px-3 py-2 text-sm shadow-lg">
+      <span className="font-semibold">{count} selected</span>
       <span className="text-xs font-bold">Click notes to select them.</span>
       <span className="ml-auto flex flex-wrap gap-2">
         <button type="button" onClick={() => onSelectAll(!allShown)} disabled={shownCount === 0} className={smallButtonClass}>
@@ -456,7 +456,7 @@ function SelectionBar({
           type="button"
           onClick={onDelete}
           disabled={count === 0}
-          className="border-2 border-[var(--ink)] bg-[var(--ink)] px-2.5 py-1.5 font-[family-name:var(--font-display)] text-xs text-white hover:bg-[var(--yellow)] hover:text-[var(--ink)] disabled:opacity-45"
+          className="rounded-md border border-[var(--line)] bg-[var(--accent)] px-2.5 py-1.5 font-semibold text-xs text-[var(--on-accent)] hover:bg-[var(--tint)] hover:text-[var(--ink)] disabled:opacity-45"
         >
           Delete selected ({count})
         </button>
@@ -498,19 +498,19 @@ const NoteCard = memo(function NoteCard({
       tabIndex={0}
       onClick={activate}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), activate())}
-      className={`group flex h-full cursor-pointer flex-col gap-2.5 border-[3px] border-[var(--ink)] p-4 outline-none transition-[transform,box-shadow] duration-[120ms] hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[7px_7px_0_var(--red)] ${
+      className={`group flex h-full cursor-pointer flex-col gap-2.5 rounded-md border border-[var(--line)] p-4 outline-none transition-colors duration-[120ms] ${
         isSelected
-          ? "bg-red-50 shadow-[4px_4px_0_var(--red)] outline-[3px] outline-offset-0 outline-[var(--red)]"
+          ? "bg-[var(--tint)] outline-2 outline-offset-0 outline-[var(--accent)]"
           : isOpen
-            ? "bg-[#fff6c2] shadow-[4px_4px_0_var(--ink)]"
-            : "bg-[var(--panel)] shadow-[4px_4px_0_var(--ink)]"
+            ? "border-[var(--accent)]/60 bg-[var(--band)] hover:border-[var(--accent)]"
+            : "bg-[var(--box)] hover:border-[var(--accent)]"
       }`}
     >
       <div className="flex items-start gap-2">
         {selecting && (
           <input type="checkbox" checked={isSelected} readOnly tabIndex={-1} aria-hidden className="pointer-events-none mt-1 h-4 w-4 shrink-0 accent-red-600" />
         )}
-        <h3 className="line-clamp-2 flex-1 font-[family-name:var(--font-display)] text-[15px] leading-snug">{displayTitle(note)}</h3>
+        <h3 className="line-clamp-2 flex-1 font-semibold text-[15px] leading-snug">{displayTitle(note)}</h3>
         <RfqaButton compact getNote={() => note} />
         <CopyMenu compact getNote={() => loadForCopy(note.id)} />
         <button
@@ -522,7 +522,7 @@ const NoteCard = memo(function NoteCard({
           onKeyDown={(e) => e.stopPropagation()}
           title="Delete note"
           aria-label={`Delete ${displayTitle(note)}`}
-          className="border-2 border-zinc-900 bg-[var(--panel)] px-2 py-1 text-xs text-[var(--ink)] hover:text-[var(--red-deep)]"
+          className="rounded-md border border-zinc-300 bg-[var(--raised)] px-2 py-1 text-xs text-[var(--ink)] hover:text-[var(--accent)]"
         >
           🗑
         </button>
@@ -540,23 +540,23 @@ const NoteCard = memo(function NoteCard({
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 title={url}
-                className="border-2 border-[var(--red-deep)] bg-[var(--panel)] px-2 py-0.5 text-xs font-bold text-[var(--red-deep)] hover:bg-[var(--yellow)]"
+                className="rounded-md border border-[var(--danger)] bg-[var(--raised)] px-2 py-0.5 text-xs font-bold text-[var(--danger)] hover:bg-[var(--tint)]"
               >
                 {f.label} ↗
               </a>
             ) : (
-              <span key={f.key} title={value} className="border-2 border-zinc-900 bg-[var(--paper)] px-2 py-0.5 text-xs font-bold text-[var(--ink-soft)]">
+              <span key={f.key} title={value} className="rounded-md border border-zinc-300 bg-[var(--well)] px-2 py-0.5 text-xs font-bold text-[var(--soft)]">
                 {f.label}
               </span>
             );
           })}
         </div>
       )}
-      {preview && <p className="line-clamp-3 text-sm text-[var(--ink-soft)]">{preview}</p>}
+      {preview && <p className="line-clamp-3 text-sm text-[var(--soft)]">{preview}</p>}
       {filled.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {filled.map((label) => (
-            <span key={label} className="bg-[var(--ink)] px-2 py-0.5 text-[11px] font-black text-white">
+            <span key={label} className="rounded-sm bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-[var(--soft)]">
               {label}
             </span>
           ))}
@@ -588,7 +588,7 @@ function CardFolderPicker({ note, folders }: { note: NoteSummary; folders: Folde
       title={`Move to another folder (now: ${current?.name ?? "No folder"})`}
       onClick={(e) => e.stopPropagation()} // don't open the note
       onKeyDown={(e) => e.stopPropagation()}
-      className="relative inline-flex max-w-[11rem] cursor-pointer items-center gap-1 border-2 border-dashed border-zinc-400 px-1.5 py-0.5 text-zinc-600 hover:border-solid hover:border-[var(--ink)] hover:bg-[var(--yellow)] hover:text-[var(--ink)] has-[:focus-visible]:border-solid has-[:focus-visible]:border-[var(--ink)] has-[:focus-visible]:bg-[var(--yellow)]"
+      className="relative inline-flex max-w-[11rem] cursor-pointer items-center gap-1 rounded-md border border-dashed border-zinc-400 px-1.5 py-0.5 text-zinc-600 hover:border-solid hover:border-[var(--line)] hover:bg-[var(--tint)] hover:text-[var(--ink)] has-[:focus-visible]:border-solid has-[:focus-visible]:border-[var(--line)] has-[:focus-visible]:bg-[var(--tint)]"
     >
       <span aria-hidden>📁</span>
       <span className="truncate">{current?.name ?? "No folder"}</span>
@@ -641,7 +641,7 @@ function TemplateMenu({
   }, [onClose]);
 
   return (
-    <div ref={ref} role="menu" className="absolute right-0 z-20 mt-1 w-56 overflow-hidden border-[3px] border-[var(--ink)] bg-background py-1 shadow-[var(--shadow-hard)]">
+    <div ref={ref} role="menu" className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-md border border-[var(--line)] bg-background py-1 shadow-lg">
       {templates.length === 0 && <p className="px-3 py-2 text-xs text-zinc-500">No templates yet.</p>}
       {templates.map((t) => (
         <button key={t.id} type="button" role="menuitem" onClick={() => onPick(t.id)} className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-900">

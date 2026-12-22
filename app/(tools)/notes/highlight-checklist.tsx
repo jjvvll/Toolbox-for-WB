@@ -85,15 +85,15 @@ export default function HighlightChecklist({ className = "" }: { className?: str
   const done = items.filter((i) => i.done).length;
 
   return (
-    <aside aria-label="Highlights checklist" className={`manga-window manga-dark flex flex-col overflow-hidden text-foreground ${className}`}>
-      <header className="manga-titlebar shrink-0 px-3 py-2">
-        <span className="manga-title text-sm">Highlights</span>
+    <aside aria-label="Highlights checklist" className={`ui-window flex flex-col overflow-hidden text-foreground ${className}`}>
+      <header className="ui-titlebar shrink-0 px-3 py-2">
+        <span className="ui-title text-sm">Highlights</span>
         <span className="ml-auto text-xs font-bold text-white/80">
           {done} of {items.length} done
         </span>
       </header>
-      <div className="h-2 shrink-0 border-b-2 border-[var(--ink)] bg-[var(--panel)]">
-        <div className="h-full bg-[var(--yellow)] transition-all" style={{ width: `${(done / items.length) * 100}%` }} />
+      <div className="h-1 shrink-0 bg-[var(--line)]">
+        <div className="h-full bg-[var(--accent)] transition-all" style={{ width: `${(done / items.length) * 100}%` }} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {groups.map((g) => (

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toolbox Companion",
-  "version": "0.2.0",
+  "version": "0.3.2",
   "description": "Your client's timer, colours and notes beside any tab, and a live CSS editor fed from the Toolbox's saved designs.",
   "permissions": ["sidePanel", "storage", "scripting", "tabs", "clipboardWrite"],
   "host_permissions": ["<all_urls>"],

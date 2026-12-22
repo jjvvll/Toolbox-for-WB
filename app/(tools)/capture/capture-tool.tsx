@@ -232,7 +232,7 @@ export default function CaptureTool() {
       {sql && <SqlModal sql={sql} onClose={() => setSql("")} />}
       <div className="flex gap-2">
         {(["capture", "saved"] as const).map((t) => (
-          <button key={t} type="button" onClick={() => (setTab(t), t === "saved" && void loadSaved())} aria-pressed={tab === t} className={`manga-chip${tab === t ? " manga-chip-on" : ""}`}>
+          <button key={t} type="button" onClick={() => (setTab(t), t === "saved" && void loadSaved())} aria-pressed={tab === t} className={`ui-chip${tab === t ? " ui-chip-on" : ""}`}>
             {t === "capture" ? "Capture a site" : "Saved in database"}
           </button>
         ))}
@@ -366,7 +366,7 @@ function ItemList({ items, savedIds, saving, onSave, onDelete }: { items: Item[]
         {shown.map((item, i) => (
           <Fragment key={item.id}>
             {sort === "page" && firstPage(item) !== (i ? firstPage(shown[i - 1]) : null) && (
-              <li className="manga-label pt-2" aria-hidden>
+              <li className="ui-tag pt-2" aria-hidden>
                 {firstPage(item) || "Unknown page"}
               </li>
             )}
@@ -409,7 +409,7 @@ function ItemCard({ item, isSaved, saving, onSave, onDelete }: { item: Item; isS
 
   const sites = item.sources.map((s) => new URL(s.site).hostname.replace(/^www\./, ""));
   return (
-    <li className="border-2 border-zinc-900 bg-[var(--panel)] p-3">
+    <li className="rounded-md border border-zinc-300 bg-[var(--panel)] p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-bold">{item.name}</span>
         {item.template && <Tag>{item.template}</Tag>}
@@ -452,7 +452,7 @@ function ItemCard({ item, isSaved, saving, onSave, onDelete }: { item: Item; isS
             Delete
           </button>
         )}
-        {loadError && <span className="text-sm font-bold text-[var(--red-deep)]">{loadError}</span>}
+        {loadError && <span className="text-sm font-bold text-[var(--danger)]">{loadError}</span>}
       </div>
       {open && full && (
         <div className="mt-3">
@@ -515,7 +515,7 @@ function PreviewModal({ title, html, css, js, hasScripts, shell, pageUrl, onClos
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-lg font-bold">{title}</h2>
           {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => (
-            <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`manga-chip${device === d ? " manga-chip-on" : ""}`}>
+            <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`ui-chip${device === d ? " ui-chip-on" : ""}`}>
               {d}
             </button>
           ))}
@@ -523,7 +523,7 @@ function PreviewModal({ title, html, css, js, hasScripts, shell, pageUrl, onClos
             Close
           </button>
         </div>
-        <div ref={frameRef} className="border border-zinc-300">
+        <div ref={frameRef} className="rounded-md border border-zinc-300">
           {width > 0 && <LiveFrame doc={doc} frameWindowRef={frameWindow} viewport={DEVICES[device]} width={width} title={`${title} preview`} height={560} />}
         </div>
         <label className="flex items-center gap-2 text-sm">
@@ -536,7 +536,7 @@ function PreviewModal({ title, html, css, js, hasScripts, shell, pageUrl, onClos
         </label>
         {errors.length > 0 && (
           <details className="text-xs">
-            <summary className="cursor-pointer font-bold text-[var(--red-deep)]">{errors.length} script error{errors.length === 1 ? "" : "s"} in the preview</summary>
+            <summary className="cursor-pointer font-bold text-[var(--danger)]">{errors.length} script error{errors.length === 1 ? "" : "s"} in the preview</summary>
             <ul className="ml-5 list-disc break-all">
               {errors.map((m) => (
                 <li key={m}>{m}</li>
@@ -556,10 +556,10 @@ function CodeBox({ label, code }: { label: string; code: string }) {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="manga-label">{label}</span>
+        <span className="ui-tag">{label}</span>
         <CopyButton text={code} />
       </div>
-      <textarea readOnly value={code} spellCheck={false} className="h-64 w-full resize-y border border-zinc-300 bg-background p-2 font-mono text-xs" />
+      <textarea readOnly value={code} spellCheck={false} className="h-64 w-full resize-y rounded-md border border-zinc-300 bg-background p-2 font-mono text-xs" />
     </div>
   );
 }
