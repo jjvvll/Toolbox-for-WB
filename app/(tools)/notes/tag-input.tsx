@@ -1,19 +1,21 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import SuggestInput from "@/components/suggest-input";
 import { normalizeTag } from "./lib/db";
 
 export default function TagInput({
   tags,
   suggestions,
   onChange,
+  autoFocus,
 }: {
   tags: string[];
   suggestions: string[];
   onChange: (tags: string[]) => void;
+  autoFocus?: boolean;
 }) {
   const [draft, setDraft] = useState("");
-  const listId = useId();
 
   function add(raw: string) {
     const next = raw.split(",").map(normalizeTag).filter((t) => t && !tags.includes(t));
@@ -39,14 +41,15 @@ export default function TagInput({
           </button>
         </span>
       ))}
-      <input
-        type="text"
+      <SuggestInput
+        autoFocus={autoFocus}
         value={draft}
-        list={listId}
-        onChange={(e) => {
+        options={suggestions.filter((s) => !tags.includes(s))}
+        onPick={add}
+        onChange={(text) => {
           // A comma (or Enter / leaving the field) commits the tag.
-          if (e.target.value.endsWith(",")) add(e.target.value);
-          else setDraft(e.target.value);
+          if (text.endsWith(",")) add(text);
+          else setDraft(text);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -64,13 +67,6 @@ export default function TagInput({
         aria-label="Add tag"
         className="min-w-20 flex-1 bg-transparent py-0.5 text-xs outline-none placeholder:text-zinc-400"
       />
-      <datalist id={listId}>
-        {suggestions
-          .filter((s) => !tags.includes(s))
-          .map((s) => (
-            <option key={s} value={s} />
-          ))}
-      </datalist>
     </div>
   );
 }

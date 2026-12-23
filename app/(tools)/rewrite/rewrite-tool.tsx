@@ -124,29 +124,27 @@ export default function RewriteTool() {
   return (
     <div className="mt-6 flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
+        <div className="ui-group">
         {STYLE_IDS.map((id) => (
           <button
             key={id}
             type="button"
             onClick={() => setStyle(id)}
             aria-pressed={style === id}
-            className={`rounded-full px-3 py-1 text-sm ${
-              style === id
-                ? "bg-foreground text-background"
-                : "border border-zinc-300 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
-            }`}
+            className={`ui-chip ${style === id ? "ui-chip-on" : ""}`}
           >
             {STYLES[id].title}
             {s.prompts[id]?.trim() ? " (edited)" : ""}
           </button>
         ))}
+        </div>
         <button
           type="button"
           onClick={() => setShowSettings(!showSettings)}
           aria-expanded={showSettings}
           className="ml-auto flex items-center gap-1.5 rounded-md border border-zinc-300 px-2.5 py-1 text-sm dark:border-zinc-700"
         >
-          ⚙ Settings
+          Settings
           {settings && !key && <span className="h-2 w-2 rounded-full bg-red-500" title="No API key saved" />}
         </button>
       </div>

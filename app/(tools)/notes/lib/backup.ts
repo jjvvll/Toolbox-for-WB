@@ -103,6 +103,7 @@ export function parseBackup(json: string) {
         design: isObj(n.design)
           ? { moodboard: str(n.design.moodboard), typography: str(n.design.typography), summary: str(n.design.summary), more: str(n.design.more) }
           : undefined,
+        ...(str(n.rfqa) ? { rfqa: str(n.rfqa) } : {}),
         sections,
         opportunities,
         compliance: asCompliance(n.compliance),

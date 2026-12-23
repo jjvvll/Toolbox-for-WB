@@ -3,8 +3,7 @@
 import { useState } from "react";
 import CopyButton from "@/components/copy-button";
 import { errorClass, inputClass } from "@/components/ui";
-
-type Parts = { area: string; prefix: string; line: string };
+import { parsePhone, type PhoneParts as Parts } from "@/lib/phone";
 
 const FORMATS = [
   { id: "parens", label: "(555) 123-4567", format: (p: Parts) => `(${p.area}) ${p.prefix}-${p.line}` },
@@ -14,14 +13,6 @@ const FORMATS = [
 ] as const;
 
 type FormatId = (typeof FORMATS)[number]["id"];
-
-/** 10 digits, or 11 starting with the US country code 1. */
-function parsePhone(input: string): Parts | null {
-  let digits = input.replace(/\D/g, "");
-  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
-  if (digits.length !== 10) return null;
-  return { area: digits.slice(0, 3), prefix: digits.slice(3, 6), line: digits.slice(6) };
-}
 
 export default function PhoneFormatterTool() {
   const [input, setInput] = useState("");

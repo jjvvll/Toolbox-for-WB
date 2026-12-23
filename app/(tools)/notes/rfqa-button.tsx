@@ -2,21 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import Modal from "./modal";
+import RichEditor from "./rich-editor";
 import type { Note } from "./lib/db";
-import { rfqaHtml, rfqaParts, rfqaText, type RfqaParts } from "./lib/rfqa";
+import { cleanHtml, messageText, rfqaHtml, rfqaParts, type RfqaParts } from "./lib/rfqa";
+
+type RfqaNote = Pick<Note, "id" | "links" | "rfqa">;
 
 /** "RFQA" button: builds the hand-off message for a note, shows it to check or edit, and copies it. */
 export default function RfqaButton({
   getNote,
   compact = false,
 }: {
-  /** Called when opened so the editor can hand over unsaved links too. */
-  getNote: () => Pick<Note, "id" | "links">;
+  /** Called when opened so the editor can hand over unsaved links and notes too. */
+  getNote: () => RfqaNote | Promise<RfqaNote>;
   compact?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const [parts, setParts] = useState<RfqaParts | null>(null);
-  const [text, setText] = useState("");
+  /** The message as it's edited here, or null while it's as generated. */
+  const [edited, setEdited] = useState<string | null>(null);
+  const [resets, setResets] = useState(0); // a new editor for each, with the generated message
   const [copied, setCopied] = useState("");
 
   const run = useRef(0);
@@ -26,10 +31,10 @@ export default function RfqaButton({
     setParts(null);
     setCopied("");
     // Reads the Front End page for its side menu, so this can take a few seconds.
-    const p = await rfqaParts(getNote());
+    const p = await rfqaParts(await getNote());
     if (id !== run.current) return;
     setParts(p);
-    setText(rfqaText(p));
+    setEdited(null);
   };
   const close = () => {
     run.current++;
@@ -45,12 +50,14 @@ export default function RfqaButton({
 
   async function copy(rich: boolean) {
     if (!parts) return;
+    const html = edited ?? rfqaHtml(parts);
+    const text = messageText(html);
     try {
       if (rich && typeof ClipboardItem !== "undefined") {
         await navigator.clipboard.write([
           new ClipboardItem({
             "text/plain": new Blob([text], { type: "text/plain" }),
-            "text/html": new Blob([rfqaHtml(parts)], { type: "text/html" }),
+            "text/html": new Blob([cleanHtml(html)], { type: "text/html" }),
           }),
         ]);
       } else {
@@ -62,7 +69,6 @@ export default function RfqaButton({
     }
   }
 
-  const edited = parts !== null && text !== rfqaText(parts);
   const warnings = parts
     ? [
         !parts.frontEnd && "No Front End link in this note.",
@@ -106,17 +112,17 @@ export default function RfqaButton({
                 ))}
               </ul>
             )}
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={Math.min(24, text.split("\n").length + 1)}
-              className="w-full rounded-md border border-zinc-300 bg-background p-3 font-mono text-sm"
-              aria-label="RFQA notes"
-            />
+            <RichEditor key={resets} simple fieldLabel="RFQA message" content={rfqaHtml(parts)} minHeight="min-h-40 max-h-[46vh] overflow-y-auto" onChange={({ html }) => setEdited(html)} />
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-auto text-xs text-zinc-500">{copied}</span>
-              {edited && (
-                <button type="button" onClick={() => setText(rfqaText(parts))} className="rounded-md border border-zinc-300 bg-[var(--raised)] px-3 py-1.5 text-sm font-bold">
+              {edited !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEdited(null);
+                    setResets(resets + 1);
+                  }}
+                  className="rounded-md border border-zinc-300 bg-[var(--raised)] px-3 py-1.5 text-sm font-bold">
                   Reset
                 </button>
               )}
@@ -126,9 +132,8 @@ export default function RfqaButton({
               <button
                 type="button"
                 onClick={() => copy(true)}
-                disabled={edited}
-                title={edited ? "Edited: copy as plain text instead" : "“Front End” and “Client Folder” paste as links"}
-                className="bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-45"
+                title="Linked words paste as links"
+                className="bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
               >
                 Copy with links
               </button>

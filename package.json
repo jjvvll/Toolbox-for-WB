@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/pack-extension.mjs && next dev",
+    "dev": "node scripts/pack-extension.mjs && next dev -H localhost",
     "build": "node scripts/pack-extension.mjs && next build",
     "start": "next start",
     "lint": "eslint"
@@ -22,7 +22,6 @@
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "esm-potrace-wasm": "^0.5.1",
-    "imagetracerjs": "^1.2.6",
     "jszip": "^3.10.2",
     "mediabunny": "^1.61.3",
     "next": "16.5.1",
@@ -31,7 +30,9 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
-    "turndown": "^7.2.4"
+    "tesseract.js": "^7.0.0",
+    "turndown": "^7.2.4",
+    "undici": "^7.30.5"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
@@ -41,7 +42,7 @@
     "@types/turndown": "^5.0.6",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
-    "monaco-editor": "^0.57.0",
+    "monaco-editor": "^0.58.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

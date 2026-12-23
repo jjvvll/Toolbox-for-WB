@@ -72,15 +72,18 @@ export function htmlToPlainText(html: string): string {
   return walk(doc.body).replace(/\n{3,}/g, "\n\n").trim();
 }
 
+/** Whether HTML has any words in it (an empty bullet doesn't). */
+export const hasWords = (html: string | undefined) => !!html && !!html.replace(/<[^>]*>|&nbsp;/g, "").trim();
+
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const linkHtml = (value: string) =>
   /^https?:\/\//i.test(value.trim()) ? `<a href="${escapeHtml(value.trim())}">${escapeHtml(value.trim())}</a>` : escapeHtml(value);
 
-type NoteFields = Pick<Note, "content" | "links" | "opportunity" | "sections" | "opportunities" | "sectionLinks" | "design">;
+type NoteFields = Pick<Note, "content" | "links" | "opportunity" | "sections" | "opportunities" | "sectionLinks" | "design" | "rfqa">;
 
 /**
  * Every field of a note as one HTML document, in the note's order: the links, Main
- * ticket, Opportunity, then each section. Used for copying and for the search text.
+ * ticket, Opportunity, each section, then the RFQA notes. Used for copying and for the search text.
  * Empty fields are left out.
  */
 export function noteFullHtml(note: NoteFields): string {
@@ -109,6 +112,7 @@ export function noteFullHtml(note: NoteFields): string {
     }
     if (body.length) parts.push(`<h2>${s.label}</h2>${body.join("")}`);
   }
+  if (hasWords(note.rfqa)) parts.push(`<h2>RFQA notes</h2>${note.rfqa}`);
   return parts.join("");
 }
 

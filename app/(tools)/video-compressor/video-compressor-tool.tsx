@@ -390,7 +390,7 @@ export default function VideoCompressorTool() {
     <div className="mt-6 flex flex-col gap-5">
       <div className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
         <p>
-          <span aria-hidden>🔒</span> Everything runs in your browser. Videos are read from and saved back to your own computer; nothing is uploaded.
+          Everything runs in your browser. Videos are read from and saved back to your own computer; nothing is uploaded.
         </p>
         <p className="text-xs opacity-90">
           Best in <strong>Chrome or Edge on desktop</strong>: folder access, saving next to the original, and hardware video
@@ -408,11 +408,11 @@ export default function VideoCompressorTool() {
       <div className="flex flex-wrap items-center gap-3">
         {supportsFolders() ? (
           <button type="button" onClick={openFolder} disabled={running} className={primary}>
-            📁 Open folder
+            Open folder
           </button>
         ) : (
           <button type="button" onClick={() => fileInput.current?.click()} disabled={running} className={primary}>
-            🎞️ Choose videos
+            Choose videos
           </button>
         )}
         <input ref={fileInput} type="file" multiple hidden accept="video/*,.mkv,.avi,.mov,.m4v" onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
@@ -431,7 +431,7 @@ export default function VideoCompressorTool() {
             Include subfolders
           </label>
         )}
-        {root && <span className="text-sm text-zinc-500">📁 {root.name}{scanning ? " · scanning…" : ""}</span>}
+        {root && <span className="text-sm text-zinc-500">{root.name}{scanning ? " · scanning…" : ""}</span>}
       </div>
 
       <section className="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">

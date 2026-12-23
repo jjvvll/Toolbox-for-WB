@@ -1,12 +1,13 @@
 "use client";
 
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, Extension, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { memo, useContext, useEffect, useRef } from "react";
 import { EditorRegistryContext, useRegisterEditor } from "./editor-registry";
 import { FormatBar, LinkStrip } from "./format-bar";
 import { NoteHighlight, withNewHighlightIds } from "./lib/highlight";
+import { ScreenshotText } from "./lib/screenshot-paste";
 
 export type EditorChange = { html: string; text: string };
 
@@ -19,6 +20,23 @@ function pastedUrl(text: string | undefined): string | null {
   return null;
 }
 
+/** Marks lists lettered "A." or "I.": CSS can't tell type="A" from type="a". */
+const CapitalLists = Extension.create({
+  name: "capitalLists",
+  addGlobalAttributes: () => [
+    {
+      types: ["orderedList"],
+      attributes: {
+        capital: {
+          default: false,
+          parseHTML: (el) => /^[AI]$/.test(el.getAttribute("type") ?? ""),
+          renderHTML: ({ capital }) => (capital ? { "data-capital": "" } : {}),
+        },
+      },
+    },
+  ],
+});
+
 type RichEditorProps = {
   content: string;
   onChange: (change: EditorChange) => void;
@@ -28,6 +46,8 @@ type RichEditorProps = {
   /** Registers the editor for the highlights checklist, under this id and label. */
   fieldId?: string;
   fieldLabel?: string;
+  /** Only the everyday buttons in its own bar: no highlighter, screenshots or headings. */
+  simple?: boolean;
 };
 
 /**
@@ -43,11 +63,12 @@ const RichEditor = memo(
     a.fieldLabel === b.fieldLabel &&
     a.placeholder === b.placeholder &&
     a.minHeight === b.minHeight &&
-    a.autoFocus === b.autoFocus,
+    a.autoFocus === b.autoFocus &&
+    a.simple === b.simple,
 );
 export default RichEditor;
 
-function RichEditorInner({ content, onChange, placeholder = "Start writing…", autoFocus = false, minHeight = "min-h-[50vh]", fieldId, fieldLabel }: RichEditorProps) {
+function RichEditorInner({ content, onChange, placeholder = "Start writing…", autoFocus = false, minHeight = "min-h-[50vh]", fieldId, fieldLabel, simple }: RichEditorProps) {
   // In the note window the fields share one format bar, at the top of the window.
   const sharedBar = !!useContext(EditorRegistryContext) && !!fieldId;
   const editorRef = useRef<Editor | null>(null);
@@ -69,6 +90,8 @@ function RichEditorInner({ content, onChange, placeholder = "Start writing…", 
       Placeholder.configure({ placeholder }),
       // Highlighter for what matters, in a few colors.
       NoteHighlight,
+      ScreenshotText.configure({ fieldId }),
+      CapitalLists,
     ],
     content,
     editorProps: {
@@ -104,7 +127,7 @@ function RichEditorInner({ content, onChange, placeholder = "Start writing…", 
     <div className="flex flex-col overflow-hidden border border-zinc-200">
       {editor && (
         <div className="border-b border-zinc-200 bg-zinc-50">
-          <FormatBar editor={editor} />
+          <FormatBar editor={editor} simple={simple} />
           <LinkStrip editor={editor} className="border-t border-zinc-200" />
         </div>
       )}

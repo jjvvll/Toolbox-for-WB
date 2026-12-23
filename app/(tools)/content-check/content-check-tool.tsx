@@ -252,6 +252,7 @@ export default function ContentCheckTool() {
           ) : (
             <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
+                <div className="ui-group">
                 {(["all", "found", "partial", "missing"] as const).map((f) => {
                   const count = f === "all" ? report.lines.length : report.counts[f];
                   return (
@@ -260,17 +261,14 @@ export default function ContentCheckTool() {
                       type="button"
                       aria-pressed={filter === f}
                       onClick={() => setFilter(f)}
-                      className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
-                        filter === f
-                          ? "border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-950/40 dark:text-blue-300"
-                          : "border-zinc-300 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-500"
-                      }`}
+                      className={`ui-chip ${filter === f ? "ui-chip-on" : ""}`}
                     >
                       {f === "all" ? "All" : STATUS[f].label}{" "}
                       <span className="font-normal opacity-70">{count}</span>
                     </button>
                   );
                 })}
+                </div>
                 <CopyButton
                   text={reportText(scan.site, report)}
                   label="Copy report"

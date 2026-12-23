@@ -1,4 +1,4 @@
-/** The panel every tool page sits in. */
+/** Every tool page: its tiles sit straight on the page (see .tool-panel in globals.css). */
 export default function ToolPanel({ children }: { children: React.ReactNode }) {
-  return <div className="tool-panel glass-panel mt-4 min-h-[70vh] overflow-clip rounded-lg p-4 sm:p-8">{children}</div>;
+  return <div className="tool-panel mt-4 min-h-[70vh] min-[1520px]:mt-0">{children}</div>;
 }

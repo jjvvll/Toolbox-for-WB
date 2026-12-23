@@ -260,8 +260,8 @@ export default function ChannelTool() {
             </a>
           </div>
 
-          <div className="flex flex-col gap-3 border-b border-zinc-200 dark:border-zinc-800 sm:flex-row sm:items-end sm:justify-between">
-            <div role="tablist" className="-mb-px flex gap-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div role="tablist" className="ui-group">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -269,14 +269,10 @@ export default function ChannelTool() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-                    tab === t.id
-                      ? "border-blue-600 text-foreground"
-                      : "border-transparent text-zinc-500 hover:text-foreground"
-                  }`}
+                  className={`ui-chip ${tab === t.id ? "ui-chip-on" : ""}`}
                 >
                   {t.label}{" "}
-                  <span className="text-xs font-normal text-zinc-500">
+                  <span className="text-xs font-normal opacity-70">
                     {pages[t.id].videos.length.toLocaleString()} /{" "}
                     {pages[t.id].total.toLocaleString()}
                   </span>
@@ -284,7 +280,7 @@ export default function ChannelTool() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pb-2">
+            <div className="flex flex-wrap items-center gap-2">
               <form onSubmit={onSearchSubmit} className="flex gap-2">
                 <input
                   type="search"

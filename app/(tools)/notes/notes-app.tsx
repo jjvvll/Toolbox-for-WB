@@ -22,9 +22,7 @@ type Filter = { kind: "all" } | { kind: "unfiled" } | { kind: "folder"; id: stri
 // Manga style: ink-bordered buttons (yellow on hover, from globals.css) and square chips.
 const smallButtonClass = "rounded-md border border-zinc-300 bg-[var(--raised)] px-2.5 py-1.5 text-xs font-bold text-[var(--ink)] disabled:opacity-45";
 const chipClass = (active: boolean) =>
-  `flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ${
-    active ? "border-[var(--line)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-zinc-300 bg-[var(--raised)] text-[var(--ink)]"
-  }`;
+  `ui-chip flex items-center gap-1.5 ${active ? "ui-chip-on" : ""}`;
 
 /** A small folder icon for the folder filters. */
 const folderIcon = (
@@ -283,7 +281,8 @@ export default function NotesApp() {
 
       {/* Filters: folders, then tags */}
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="ui-group">
           <button type="button" className={chipClass(isFilter({ kind: "all" }))} onClick={() => setFilter({ kind: "all" })}>
             All <span className="text-xs opacity-60">{notes.length}</span>
           </button>
@@ -295,7 +294,8 @@ export default function NotesApp() {
               {folderIcon} {f.name} <span className="text-xs opacity-60">{notes.filter((n) => n.folderId === f.id).length}</span>
             </button>
           ))}
-          <button type="button" onClick={addFolder} className="rounded-md border border-dashed border-[var(--accent)] bg-[var(--raised)] px-3 py-1 text-sm font-bold text-[var(--accent)] hover:bg-[var(--tint)]">
+          </div>
+          <button type="button" onClick={addFolder} className="px-3 py-1.5 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--tint)]">
             + New folder
           </button>
           {folders.length > 0 && (
@@ -322,15 +322,13 @@ export default function NotesApp() {
           </div>
         )}
         {tagCounts.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="ui-group ui-quiet">
             {tagCounts.map(([tag, count]) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => setFilter(isFilter({ kind: "tag", tag }) ? { kind: "all" } : { kind: "tag", tag })}
-                className={`rounded-md border border-[var(--line)] px-2 py-0.5 text-xs font-bold ${
-                  isFilter({ kind: "tag", tag }) ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[var(--well)] text-[var(--ink)] hover:bg-[var(--tint)]"
-                }`}
+                className={`ui-chip ${isFilter({ kind: "tag", tag }) ? "ui-chip-on" : ""}`}
               >
                 #{tag} <span className="opacity-60">{count}</span>
               </button>
@@ -363,7 +361,7 @@ export default function NotesApp() {
 
       {/* The grid */}
       {visibleNotes.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-zinc-300 px-6 py-14 text-center">
+        <div className="ui-box flex flex-col items-center gap-3 px-6 py-14 text-center">
           <p className="text-sm text-zinc-500">{notes.length === 0 ? "No notes yet." : "No notes match."}</p>
           {notes.length === 0 && (
             <button type="button" onClick={addNote} className="bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
@@ -498,12 +496,12 @@ const NoteCard = memo(function NoteCard({
       tabIndex={0}
       onClick={activate}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), activate())}
-      className={`group flex h-full cursor-pointer flex-col gap-2.5 rounded-md border border-[var(--line)] p-4 outline-none transition-colors duration-[120ms] ${
+      className={`group flex h-full cursor-pointer flex-col gap-2.5 rounded-3xl border border-transparent p-4 outline-none transition-colors duration-[120ms] ${
         isSelected
           ? "bg-[var(--tint)] outline-2 outline-offset-0 outline-[var(--accent)]"
           : isOpen
-            ? "border-[var(--accent)]/60 bg-[var(--band)] hover:border-[var(--accent)]"
-            : "bg-[var(--box)] hover:border-[var(--accent)]"
+            ? "bg-[var(--tint)] [--raised:var(--band-line)]"
+            : "bg-[var(--box)] hover:bg-[var(--nest)]"
       }`}
     >
       <div className="flex items-start gap-2">
@@ -511,7 +509,7 @@ const NoteCard = memo(function NoteCard({
           <input type="checkbox" checked={isSelected} readOnly tabIndex={-1} aria-hidden className="pointer-events-none mt-1 h-4 w-4 shrink-0 accent-red-600" />
         )}
         <h3 className="line-clamp-2 flex-1 font-semibold text-[15px] leading-snug">{displayTitle(note)}</h3>
-        <RfqaButton compact getNote={() => note} />
+        <RfqaButton compact getNote={async () => (await db.notes.get(note.id)) ?? note} />
         <CopyMenu compact getNote={() => loadForCopy(note.id)} />
         <button
           type="button"
@@ -524,7 +522,9 @@ const NoteCard = memo(function NoteCard({
           aria-label={`Delete ${displayTitle(note)}`}
           className="rounded-md border border-zinc-300 bg-[var(--raised)] px-2 py-1 text-xs text-[var(--ink)] hover:text-[var(--accent)]"
         >
-          🗑
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+            <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+          </svg>
         </button>
       </div>
       {links.length > 0 && (
@@ -588,9 +588,9 @@ function CardFolderPicker({ note, folders }: { note: NoteSummary; folders: Folde
       title={`Move to another folder (now: ${current?.name ?? "No folder"})`}
       onClick={(e) => e.stopPropagation()} // don't open the note
       onKeyDown={(e) => e.stopPropagation()}
-      className="relative inline-flex max-w-[11rem] cursor-pointer items-center gap-1 rounded-md border border-dashed border-zinc-400 px-1.5 py-0.5 text-zinc-600 hover:border-solid hover:border-[var(--line)] hover:bg-[var(--tint)] hover:text-[var(--ink)] has-[:focus-visible]:border-solid has-[:focus-visible]:border-[var(--line)] has-[:focus-visible]:bg-[var(--tint)]"
+      className="relative inline-flex max-w-[11rem] cursor-pointer items-center gap-1 rounded-full bg-[var(--raised)] px-2.5 py-1 text-[var(--ink)] hover:bg-[var(--tint)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent)]"
     >
-      <span aria-hidden>📁</span>
+      {folderIcon}
       <span className="truncate">{current?.name ?? "No folder"}</span>
       <span aria-hidden className="text-[9px]">▼</span>
       <select

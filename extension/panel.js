@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const GROUP_LABELS = { styles: "Gallery styles", lowest: "Lowest tier", middle: "Middle tier", premium: "Premium tier", moods: "Moods", effects: "Effects", logo: "Logo add-ons", "logo-hover": "Logo hover", layouts: "New layouts" };
+const GROUP_LABELS = { photo: "Photobook & more", homes: "Homes & listings", styles: "Gallery styles", lowest: "Lowest tier", middle: "Middle tier", premium: "Premium tier", moods: "Moods", effects: "Effects", logo: "Logo add-ons", "logo-hover": "Logo hover", layouts: "New layouts" };
 // What the page's opening shows by itself, hidden when a heading design goes in (the design has its own title and pretitle).
 const OWN_TITLE = { visionary: [".opening-search__title", ".opening-search__pre-title"], producer: [".opening-title", ".search-form"], masterpiece: [".opening-title", ".search-form"] };
 
@@ -165,6 +165,7 @@ function renderTimer() {
 }
 
 let lastColors = "";
+let lastFloat = "";
 function renderTop() {
   $("client").textContent = (app.note && app.note.title) || (app.client ? "Client" : "No client started");
   const box = $("swatches");
@@ -182,8 +183,23 @@ function renderTop() {
     }),
   );
   }
+  const floatKey = colorsKey + $("client").textContent;
+  if (floatKey !== lastFloat) {
+    lastFloat = floatKey;
+    tbSaveFloatColors(app).catch(() => {});
+  }
   renderTimer();
 }
+
+// The floating colours (float.js): background.js adds them to the tabs or takes them away.
+$("floatOn").onchange = async () => {
+  const { float } = await chrome.storage.local.get("float");
+  if (app) await tbSaveFloatColors(app);
+  await chrome.storage.local.set({ float: { ...float, on: $("floatOn").checked } });
+};
+const showFloat = (float) => ($("floatOn").checked = !!(float && float.on));
+chrome.storage.local.get("float").then((got) => showFloat(got.float));
+chrome.storage.onChanged.addListener((changes, area) => area === "local" && changes.float && showFloat(changes.float.newValue)); // closed on a page
 
 const rootCss = () => (app && app.vars ? ":root {\n" + Object.entries(app.vars).map(([k, v]) => `  ${k}: ${v};`).join("\n") + "\n}" : "");
 
@@ -218,6 +234,8 @@ async function poll(force) {
     renderSource();
     renderTop();
     renderNote();
+    renderBd();
+    renderPages();
     if (before !== app.client) renderCssTab();
     // The client's colours changed: the page's copy follows.
     if (site.useRoot && rootCss() !== site.root) apply();
@@ -322,6 +340,138 @@ function highlightsIn(body) {
   }
   return items;
 }
+
+/** A row that copies `copy` when pressed, with an Open link for an address. */
+function copyRow(label, value, copy, url) {
+  const row = document.createElement("div");
+  row.className = "bdline";
+  const b = document.createElement("button");
+  b.className = "bdcopy";
+  b.title = "Copy: " + copy;
+  const [k, v, c] = ["k", "v", "c"].map((name) => {
+    const s = document.createElement("span");
+    s.className = name;
+    b.append(s);
+    return s;
+  });
+  k.textContent = label;
+  v.textContent = value;
+  c.textContent = "Copy";
+  b.onclick = async () => {
+    c.textContent = (await copyText(copy)) ? "Copied" : "Blocked";
+    clearTimeout(b.timer);
+    b.timer = setTimeout(() => (c.textContent = "Copy"), 1500);
+  };
+  row.append(b);
+  if (url) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noreferrer";
+    a.textContent = "Open";
+    a.setAttribute("aria-label", "Open " + label);
+    row.append(a);
+  }
+  return row;
+}
+
+// ---------- the active client's briefing document (BD) ----------
+// Read-only here: it's filled in from the Tracker (BD on the client's row).
+
+let lastBd;
+function renderBd() {
+  const bd = app && app.bd;
+  const key = JSON.stringify([app && app.client, bd]);
+  if (key === lastBd) return; // so a "Copied" isn't wiped by the next refresh
+  lastBd = key;
+  const box = $("bdRows");
+  box.replaceChildren();
+  if (!bd || bd.empty) {
+    $("bdEmpty").textContent = !app ? "" : bd ? `${bd.client || "This client"}'s BD is empty. Fill it in from the Tracker: press BD on their row.` : app.client ? "This client has no website in the Tracker, so there's no BD." : "No client is open. Pick one with Switch, or start a task in the Tracker.";
+    return;
+  }
+  // Said when the BD belongs to a task's client while no client is open.
+  $("bdEmpty").textContent = app.client ? "Click a row to copy it." : `${bd.client}. Click a row to copy it.`;
+  const group = (title) => {
+    const h = document.createElement("div");
+    h.className = "label";
+    h.textContent = title;
+    box.append(h);
+  };
+  const line = (label, value, copy, url) => value && box.append(copyRow(label, value, copy, url));
+  line("Name", bd.name, bd.name);
+  line("Email", bd.email, bd.email);
+  if (bd.phones.length) group("Phones");
+  for (const p of bd.phones) line((p.label || "Phone") + (p.main && bd.phones.length > 1 ? " · main" : ""), p.number, p.copy);
+  if (bd.address) group("Address");
+  line("Address", bd.address, bd.address);
+  if (bd.links.length) group("Links");
+  for (const l of bd.links) line(l.label, l.value, l.value, l.url);
+  if (bd.linkNotes) group("Notes for links");
+  line("Notes", bd.linkNotes, bd.linkNotes);
+}
+$("bdEdit").onclick = async () => chrome.tabs.create({ url: (await appUrl()) + "/tracker#wd" });
+
+// ---------- the active client's page copy: SEO and verbiage ----------
+// The prompts are here with or without a client; the CSVs are imported in the Tracker (Page copy on the client's row).
+
+let pageKind = "seo";
+let lastPages;
+function renderPages() {
+  const all = (app && app.pages) || [];
+  const key = JSON.stringify([app && app.client, pageKind, $("pageFind").value, all]);
+  if (key === lastPages) return;
+  lastPages = key;
+  $("pageKinds").replaceChildren(
+    ...all.map((k) => {
+      const b = document.createElement("button");
+      const n = k.groups.reduce((sum, g) => sum + g.items.length, 0);
+      b.textContent = k.label + (n ? " " + n : "");
+      b.className = k.kind === pageKind ? "on" : "";
+      b.setAttribute("aria-pressed", String(k.kind === pageKind));
+      b.onclick = () => ((pageKind = k.kind), renderPages());
+      return b;
+    }),
+  );
+  const box = $("pageRows");
+  box.replaceChildren();
+  const now = all.find((k) => k.kind === pageKind);
+  $("pagePrompt").disabled = !now;
+  if (!now) return void ($("pageEmpty").textContent = app ? "Reload the Toolbox tab to see page copy here." : "");
+  $("pagePrompt").textContent = `Copy ${now.kind === "seo" ? "SEO" : "verbiage"} prompt`;
+  const find = $("pageFind").value.trim().toLowerCase();
+  let shown = 0;
+  for (const g of now.groups) {
+    const items = g.items.filter((i) => !find || i.name.toLowerCase().includes(find));
+    if (!items.length) continue;
+    if (g.group) {
+      const h = document.createElement("div");
+      h.className = "label";
+      h.textContent = g.group;
+      box.append(h);
+    }
+    for (const item of items) {
+      shown++;
+      const card = document.createElement("div");
+      card.className = "pageitem";
+      const h = document.createElement("h4");
+      h.textContent = item.name;
+      card.append(h, ...item.fields.map((f) => copyRow(f.label, f.value, f.value)));
+      box.append(card);
+    }
+  }
+  $("pageFind").hidden = !now.groups.length;
+  $("pageEmpty").textContent = !now.groups.length ? `No ${now.label} imported yet${app.client ? " for this client" : ". No client is open"}. Copy the prompt, then import the CSV in the Tracker.` : shown ? "" : "No page with that name.";
+}
+$("pageFind").oninput = renderPages;
+$("pagePrompt").onclick = async () => {
+  const now = ((app && app.pages) || []).find((k) => k.kind === pageKind);
+  if (!now) return;
+  const text = $("pagePrompt").textContent;
+  $("pagePrompt").textContent = (await copyText(now.prompt)) ? "Copied" : "Copying was blocked";
+  setTimeout(() => ($("pagePrompt").textContent = text), 1500);
+};
+$("pageEdit").onclick = async () => chrome.tabs.create({ url: (await appUrl()) + "/tracker#wd" });
 
 let lastNote = "";
 function renderNote() {
@@ -1284,6 +1434,162 @@ $("pickToKit").onclick = async () => {
   say("pickMsg", "Added to the homepage kit (CSS tab).", "ok");
 };
 
+// The panel has the keyboard while you pick (its button was just clicked), so it passes the picker's keys on.
+document.addEventListener("keydown", (e) => {
+  if (!/^(Escape|ArrowUp|ArrowDown)$/.test(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  if (tab) run(tbPickKey, [e.key]).catch(() => {});
+});
+
+// ---------- rules: the text of any website, into the client's note ----------
+
+let picked = null; // what tbReadText returned, with the tab it came from
+let pickingIn = null;
+
+chrome.storage.local.get("textTarget").then(({ textTarget }) => textTarget && ($("textTarget").value = textTarget));
+$("textTarget").onchange = () => chrome.storage.local.set({ textTarget: $("textTarget").value });
+
+$("textPick").onclick = async () => {
+  $("textFrame").hidden = true;
+  try {
+    await run(tbPick, ["pick-text"]);
+    pickingIn = tab.id;
+    say("textMsg", "Click the part of the page you want…");
+  } catch (err) {
+    say("textMsg", err.message, "bad");
+  }
+};
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  // Every window's panel hears this: only the one that asked answers.
+  if (!msg || msg.type !== "pick-text" || !sender.tab || sender.tab.id !== pickingIn) return;
+  pickingIn = null;
+  if (msg.selector) readText(sender.tab.id, 0);
+  else say("textMsg", "Cancelled.");
+});
+
+let reading = false;
+async function readText(tabId, step) {
+  if (reading) return;
+  reading = true;
+  say("textMsg", "Reading… A long page takes a few seconds.");
+  let res;
+  try {
+    [res] = await chrome.scripting.executeScript({ target: { tabId }, func: tbReadText, args: [step] });
+  } catch {
+    res = null;
+  } finally {
+    reading = false;
+  }
+  const r = (res && res.result) || { ok: false, message: "Couldn't read the page. Reload it and pick again." };
+  if (!r.ok) return say("textMsg", r.message, "bad");
+  $("textFrame").hidden = !r.frame;
+  $("textFrame").onclick = () => chrome.tabs.create({ url: r.frame });
+  if (!r.full) {
+    if (!step) $("textResult").hidden = true;
+    if (r.pdf) return say("textMsg", "Chrome doesn't let extensions read PDFs. Take a screenshot of it and paste that into the note: its text is added there.", "bad");
+    if (r.frame) return say("textMsg", "That part is another page shown inside this one. Open it in its own tab and pick there.", "bad");
+    return say("textMsg", "There's no text in that element. If the words are in a picture, paste a screenshot of it into the note instead.", "bad");
+  }
+  picked = { ...r, tabId };
+  // Everything picked is folded away: show it rather than an empty box.
+  $("textHidden").checked = !r.html;
+  $("textHiddenRow").hidden = !r.hidden;
+  $("textHiddenText").textContent = `Include text folded away on the page (${r.hidden.toLocaleString()} words)`;
+  $("textBigger").disabled = !r.bigger;
+  $("textSmaller").disabled = !r.smaller;
+  $("textResult").hidden = false;
+  if (r.partial) say("textMsg", "Part of this page didn't load, so some text may be missing. Pick it again.", "bad");
+  else if (r.closed) say("textMsg", `${r.closed === 1 ? "A toggle is" : r.closed + " toggles are"} closed on the page. Open what you need and pick again to include it.`);
+  else say("textMsg", "");
+  say("textAdded", "");
+  showText();
+}
+
+const ROMAN = { i: 1, v: 5, x: 10, l: 50, c: 100 };
+const romanToNumber = (s) => [...s].reduce((sum, c, i) => sum + (ROMAN[c] < (ROMAN[s[i + 1]] || 0) ? -ROMAN[c] : ROMAN[c]), 0);
+
+/** Makes real lists of the loose items tbReadText gives, from the marker each one had ("1.", "b.", "•"). */
+function joinLists(body) {
+  for (const first of body.querySelectorAll("div[data-m]")) {
+    if (!body.contains(first)) continue; // joined to the one before it already
+    const kind = (el) => (/^\d/.test(el.dataset.m) ? "1" : /^[a-z]/i.test(el.dataset.m) ? "a" : "•");
+    const items = [first];
+    for (let next = first.nextElementSibling; next && next.matches("div[data-m]") && kind(next) === kind(first); next = next.nextElementSibling) {
+      // "1." again is a new list.
+      if (kind(first) !== "•" && /^[1a][.)]$/i.test(next.dataset.m)) break;
+      items.push(next);
+    }
+    const mark = first.dataset.m.replace(/[.)]$/, "");
+    const list = body.ownerDocument.createElement(kind(first) === "•" ? "ul" : "ol");
+    if (kind(first) === "1") list.start = +mark;
+    if (kind(first) === "a") {
+      const low = mark.toLowerCase();
+      // "i." starts a roman list, unless "j." comes next.
+      const roman = /^[ivxlc]+$/.test(low) && (low.length > 1 || (low === "i" && !(items[1] && /^j/i.test(items[1].dataset.m))));
+      list.type = roman ? (mark === low ? "i" : "I") : mark === low ? "a" : "A";
+      list.start = roman ? romanToNumber(low) : [...low].reduce((n, c) => n * 26 + c.charCodeAt(0) - 96, 0);
+    }
+    if (list.start === 1) list.removeAttribute("start");
+    first.before(list);
+    for (const item of items) {
+      const li = body.ownerDocument.createElement("li");
+      li.append(...item.childNodes);
+      item.remove();
+      list.append(li);
+    }
+  }
+  return body;
+}
+
+function showText() {
+  $("textBox").replaceChildren(...joinLists(clean($("textHidden").checked ? picked.full : picked.html)).childNodes);
+  $("textBox").scrollTop = 0;
+  countWords();
+}
+const countWords = () => say("textInfo", ($("textBox").innerText.match(/\S+/g) || []).length.toLocaleString() + " words from " + new URL(picked.page).host);
+$("textHidden").onchange = showText;
+$("textBox").oninput = countWords;
+$("textBigger").onclick = () => readText(picked.tabId, 1);
+$("textSmaller").onclick = () => readText(picked.tabId, -1);
+
+/** The box as plain note HTML: only the formatting a note has, whatever was typed or pasted in. */
+function noteHtml(node) {
+  if (node.nodeType === 3) return node.nodeValue.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  if (node.nodeType !== 1) return "";
+  const inside = [...node.childNodes].map(noteHtml).join("");
+  const name = { B: "strong", I: "em", DIV: "p" }[node.tagName] || node.tagName.toLowerCase();
+  if (name === "br") return "<br>";
+  if (name === "a") return /^(https?|mailto|tel):/i.test(node.href) ? `<a href="${node.href.replace(/"/g, "%22")}">${inside}</a>` : inside;
+  if (name === "ol") return `<ol${node.start > 1 ? ` start="${node.start}"` : ""}${/^[aAiI]$/.test(node.type) ? ` type="${node.type}"` : ""}>${inside}</ol>`;
+  return /^(p|h1|h2|h3|ul|li|blockquote|strong|em|s)$/.test(name) ? `<${name}>${inside}</${name}>` : inside;
+}
+
+$("textAdd").onclick = async () => {
+  if (!$("textBox").innerText.trim()) return say("textAdded", "There's no text to add.", "bad");
+  if (!app || !app.client) return say("textAdded", "No client is open. Choose one with Switch at the top, then press Add again.", "bad");
+  const client = app.client;
+  const name = (app.note && app.note.title) || "the note";
+  const select = $("textTarget");
+  const where = select.selectedOptions[0].textContent;
+  $("textAdd").disabled = true;
+  say("textAdded", "Adding…");
+  try {
+    const html = [...$("textBox").childNodes].map(noteHtml).join("");
+    const { added } = await ask("addToNote", { client, target: select.value, html, link: $("textLink").checked ? picked.page : "" });
+    say("textAdded", added ? `Added to ${name}: ${where}.` : `This text is already in ${name}: ${where}.`, "ok");
+    poll(true);
+  } catch (err) {
+    const text = noTab(err)
+      ? "Open the Toolbox in a tab, then press Add again. Your text stays here."
+      : /^Unknown request/.test(err.message)
+        ? "The Toolbox in your tab is an older version. Reload that tab, then press Add again."
+        : err.message;
+    say("textAdded", text, "bad");
+  } finally {
+    $("textAdd").disabled = false;
+  }
+};
+$("textCopy").onclick = async () => say("textAdded", (await copyText($("textBox").innerText)) ? "Copied." : "The browser blocked copying.", "ok");
+
 // ---------- homepage kit: every part you theme, in one file ----------
 
 function renderKit() {
@@ -1567,7 +1873,10 @@ document.querySelector(".tabs").onclick = (e) => {
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === e.target));
   $("tab-css").hidden = name !== "css";
   $("tab-notes").hidden = name !== "notes";
+  $("tab-bd").hidden = name !== "bd";
+  $("tab-pages").hidden = name !== "pages";
   $("tab-pick").hidden = name !== "pick";
+  $("tab-rules").hidden = name !== "rules";
 };
 
 // ---------- start ----------

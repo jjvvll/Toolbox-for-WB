@@ -11,7 +11,7 @@
   <div class="who">
     <div class="client" id="client">No client</div>
     <select id="switch" title="Switch the client you are working on"><option value="">Switch…</option></select>
-    <button id="refresh" title="Refresh">⟳</button>
+    <button id="refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.6 4M20 5v6h-6"/></svg></button>
   </div>
   <div class="timer" id="timer">--:--</div>
   <div class="bar"><div id="bar"></div></div>
@@ -21,6 +21,7 @@
   <div class="row">
     <button id="copyRoot">Copy :root</button>
     <label class="check"><input type="checkbox" id="useRoot"> Use these colours on this page</label>
+    <label class="check"><input type="checkbox" id="floatOn"> Float the colours on every tab</label>
   </div>
 </header>
 
@@ -28,14 +29,31 @@
 
 <nav class="tabs">
   <button data-tab="notes" class="on">Notes</button>
+  <button data-tab="bd">BD</button>
+  <button data-tab="pages">Pages</button>
   <button data-tab="css">CSS</button>
   <button data-tab="pick">Pick</button>
+  <button data-tab="rules">Rules</button>
 </nav>
 
 <section id="tab-notes">
   <div id="noteEmpty" class="note"></div>
   <div id="checklist"></div>
   <div id="sections"></div>
+</section>
+
+<section id="tab-bd" hidden>
+  <div id="bdEmpty" class="note" role="status"></div>
+  <div id="bdRows"></div>
+  <div class="row"><button id="bdEdit">Edit in the Tracker</button></div>
+</section>
+
+<section id="tab-pages" hidden>
+  <div class="pills" id="pageKinds"></div>
+  <div class="row"><button id="pagePrompt">Copy prompt</button> <button id="pageEdit">Import in the Tracker</button></div>
+  <input type="search" id="pageFind" placeholder="Find a page…" aria-label="Find a page">
+  <div id="pageEmpty" class="note" role="status"></div>
+  <div id="pageRows"></div>
 </section>
 
 <section id="tab-pick" hidden>
@@ -58,6 +76,43 @@
       <label class="lbl">HTML <textarea id="pickHtml" rows="8" readonly spellcheck="false"></textarea></label>
       <label class="lbl">CSS <textarea id="pickCss" rows="10" readonly spellcheck="false"></textarea></label>
     </details>
+  </div>
+</section>
+
+<section id="tab-rules" hidden>
+  <p class="note">Take the text of any website, such as a state, MLS or brokerage rules page, and add it to your client's note.</p>
+  <div class="row"><button id="textPick" class="primary">Pick an element</button></div>
+  <div id="textMsg" class="note" role="status"></div>
+  <button id="textFrame" hidden>Open that page in a tab</button>
+  <div id="textResult" hidden>
+    <div class="label" id="textLabel">Picked text <span class="muted">(click in it to edit)</span></div>
+    <div id="textBox" class="rich" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="textLabel"></div>
+    <div class="row">
+      <button id="textBigger" title="Take the part of the page around this">Take more</button>
+      <button id="textSmaller" title="Go back to the smaller part">Take less</button>
+      <span id="textInfo" class="note"></span>
+    </div>
+    <label class="check" id="textHiddenRow" hidden><input type="checkbox" id="textHidden"> <span id="textHiddenText"></span></label>
+    <label class="lbl">Add it to
+      <select id="textTarget">
+        <optgroup label="Compliance page">
+          <option value="compliance.state">State compliance</option>
+          <option value="compliance.mls">MLS compliance</option>
+          <option value="compliance.brokerage">Brokerage compliance</option>
+        </optgroup>
+        <optgroup label="Note page">
+          <option value="content">Main ticket</option>
+          <option value="sections.business">Business Details</option>
+          <option value="sections.agents">Agents</option>
+          <option value="sections.neighborhoods">Neighborhoods</option>
+          <option value="sections.pricepoint">Client pricepoint</option>
+          <option value="sections.design">Design</option>
+        </optgroup>
+      </select>
+    </label>
+    <div class="row"><label class="check"><input type="checkbox" id="textLink" checked> Save the link to this page too</label></div>
+    <div class="row"><button id="textAdd" class="primary">Add to note</button> <button id="textCopy">Copy text</button></div>
+    <div id="textAdded" class="note" role="status"></div>
   </div>
 </section>
 

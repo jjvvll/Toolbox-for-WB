@@ -43,7 +43,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       <span className="ui-tag w-24 shrink-0">{label}</span>
-      {children}
+      <div className="ui-group min-w-0 flex-1 basis-72">{children}</div>
     </div>
   );
 }
@@ -69,7 +69,7 @@ export default function ThemesTool() {
   // Until a template is picked, it follows the one saved in the palette tool.
   const [templatePick, setTemplatePick] = useState<SiteTemplate | null>(null);
   const [part, setPart] = useState<Part>("gallery");
-  const [groupId, setGroupId] = useState<GroupId>("styles");
+  const [groupId, setGroupId] = useState<GroupId>("photo");
   const [openId, setOpenId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ template: SiteTemplate; data: ThemeData } | null>(null);
   const [failed, setFailed] = useState(false);

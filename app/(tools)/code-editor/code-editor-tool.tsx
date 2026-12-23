@@ -24,7 +24,7 @@ import { parseSavedRoot, paletteKey } from "../color-palette/lib/saved-root";
 import { subscribeClientData } from "@/lib/active-client";
 
 // Keep in step with the monaco-editor version in package.json (used here for types only).
-loader.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.57.0/min/vs" } });
+loader.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs" } });
 
 const PREVIEW_DELAY_MS = 300;
 /** Page width used by the "Desktop" preview, which is scaled down to fit the pane. */
@@ -405,7 +405,7 @@ export default function CodeEditorTool() {
         >
           <div className="flex items-center gap-2 border-b border-zinc-200 bg-background px-3 py-1 text-xs text-zinc-500 dark:border-zinc-800">
             <p className="min-w-0 flex-1 truncate">Preview{previewName ? `: ${previewName}` : ""}</p>
-            <div role="group" aria-label="Preview width" className="flex shrink-0 gap-0.5">
+            <div role="group" aria-label="Preview width" className="ui-group ui-quiet shrink-0">
               {[
                 { label: "Fit", on: !desktop },
                 { label: "Desktop", on: desktop },
@@ -415,9 +415,7 @@ export default function CodeEditorTool() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setDesktop(label === "Desktop")}
-                  className={`rounded px-2 py-0.5 font-medium ${
-                    on ? "bg-blue-600 text-white" : "hover:bg-zinc-100 dark:hover:bg-zinc-900"
-                  }`}
+                  className={`ui-chip text-xs! ${on ? "ui-chip-on" : ""}`}
                 >
                   {label}
                 </button>

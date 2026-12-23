@@ -74,7 +74,7 @@ export function SeoView({ store, state, view }: { store: AuditStore; state: Audi
               onClick={() => (view === "seo" ? state.start && store.audit(state.start.pageUrl, false) : store.refreshGroup(view))}
               className={smallButton}
             >
-              ↻ Refresh
+              Refresh
             </button>
           </span>
         </div>

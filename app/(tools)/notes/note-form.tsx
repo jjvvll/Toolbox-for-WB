@@ -5,7 +5,7 @@ import CopyMenu from "./copy-menu";
 import RfqaButton from "./rfqa-button";
 import RichEditor from "./rich-editor";
 import TagInput from "./tag-input";
-import { htmlToPlainText, noteFullHtml, noteSearchText } from "./lib/convert";
+import { hasWords, htmlToPlainText, noteFullHtml, noteSearchText } from "./lib/convert";
 import {
   DESIGN_FIELDS,
   EMPTY_DESIGN,
@@ -209,6 +209,9 @@ function NoteTags({ noteId, initial }: { noteId: string; initial: string[] }) {
   return <TagInput tags={summary?.tags ?? initial} suggestions={allTags} onChange={(tags) => updateNote(noteId, { tags })} />;
 }
 
+/** The RFQA notes start with a bullet to type in. */
+const EMPTY_BULLET = "<ul><li><p></p></li></ul>";
+
 const hasText = (html: string | undefined) => !!html && !!htmlToPlainText(html);
 
 /** The parts that start out showing: the ones with something in them. Keys as used in NoteForm. */
@@ -222,6 +225,7 @@ function filledParts(note: Note): Set<string> {
   for (const s of NOTE_SECTIONS) if (hasText(sections[s.key]) || note.sectionLinks?.[s.key]?.trim()) out.add(s.key);
   for (const f of DESIGN_FIELDS) if (hasText(d[f.key])) out.add("design").add(f.key);
   if (d.moodboard.trim()) out.add("design");
+  if (hasWords(note.rfqa)) out.add("rfqa");
   return out;
 }
 
@@ -229,7 +233,7 @@ function filledParts(note: Note): Set<string> {
 export type SaveNote = (patch: Partial<Note>) => void;
 
 /**
- * The whole note, in order: links, Main ticket, Opportunity, then each section. Saves as you type.
+ * The whole note, in order: links, Main ticket, Opportunity, each section, then the RFQA notes. Saves as you type.
  * Only what has something in it is shown; the rest waits as "+ …" chips, so a note reads top to
  * bottom without empty fields in between.
  * Memoized: `note` is the note as it was when it opened, so the form only redraws for its own
@@ -256,6 +260,7 @@ const NoteForm = memo(function NoteForm({ note, folders, onDelete, saveRef }: { 
     sections: sectionsOf(note),
     sectionLinks: note.sectionLinks ?? {},
     design: { ...EMPTY_DESIGN, ...note.design },
+    rfqa: note.rfqa,
   });
   // The search text (every field as plain text) is rebuilt once per save, not on every keystroke.
   const { queue } = useAutosave<Note>((patch) => updateNote(note.id, { ...patch, text: noteSearchText(latest.current) }));
@@ -303,7 +308,7 @@ const NoteForm = memo(function NoteForm({ note, folders, onDelete, saveRef }: { 
     });
   /** Whether a link field shows as a "+" chip: empty, and not being filled in. */
   const isChip = (id: string, value: string) => !value.trim() && !editing.has(id);
-  const hiddenSections = [{ key: "opportunity", label: "Opportunity" }, ...NOTE_SECTIONS].filter((s) => !shown.has(s.key));
+  const hiddenSections = [{ key: "opportunity", label: "Opportunity" }, ...NOTE_SECTIONS, { key: "rfqa", label: "RFQA notes" }].filter((s) => !shown.has(s.key));
 
   return (
     <div className="flex flex-col gap-4">
@@ -315,7 +320,7 @@ const NoteForm = memo(function NoteForm({ note, folders, onDelete, saveRef }: { 
         </div>
         <EditedAt noteId={note.id} initial={note.updatedAt} />
         <span className="flex items-center gap-1.5">
-          <RfqaButton compact getNote={() => ({ id: note.id, links: latest.current.links })} />
+          <RfqaButton compact getNote={() => ({ id: note.id, links: latest.current.links, rfqa: latest.current.rfqa })} />
           <CopyMenu compact getNote={() => ({ title: latest.current.title, content: noteFullHtml(latest.current) })} />
           <button type="button" onClick={onDelete} className="px-2 py-1 text-xs font-bold text-red-600 hover:underline">
             Delete
@@ -431,6 +436,19 @@ const NoteForm = memo(function NoteForm({ note, folders, onDelete, saveRef }: { 
           </Section>
         );
       })}
+
+      {shown.has("rfqa") && (
+        <Section title="RFQA notes">
+          <NotesField
+            fieldLabel="RFQA notes"
+            id={`${note.id}-rfqa`}
+            content={hasWords(note.rfqa) ? note.rfqa! : EMPTY_BULLET}
+            autoFocus={added === "rfqa"}
+            onChange={(html) => (hasWords(html) || hasWords(latest.current.rfqa)) && save({ rfqa: html })}
+          />
+          <p className="text-xs text-zinc-500">Each bullet goes in the RFQA message. To link a word, select it and paste the link.</p>
+        </Section>
+      )}
 
       {hiddenSections.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--color-zinc-200)] pt-4">

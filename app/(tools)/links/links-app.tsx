@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { askConfirm } from "@/components/ask-dialog";
 import CopyButton from "@/components/copy-button";
+import SuggestInput from "@/components/suggest-input";
 import { errorClass, inputClass, primaryButtonClass } from "@/components/ui";
 import { db, deleteRecords, newId, syncKey, type Link } from "../notes/lib/db";
 import { useSyncState } from "../notes/lib/sync";
@@ -217,7 +218,7 @@ function LinkRow({ link, onEdit }: { link: Link; onEdit: () => void }) {
 }
 
 /** The fields shared by adding and editing. */
-function LinkFields({ draft, setDraft, groups, idPrefix }: { draft: Draft; setDraft: (d: Draft) => void; groups: string[]; idPrefix: string }) {
+function LinkFields({ draft, setDraft, groups }: { draft: Draft; setDraft: (d: Draft) => void; groups: string[] }) {
   return (
     <>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -246,19 +247,14 @@ function LinkFields({ draft, setDraft, groups, idPrefix }: { draft: Draft; setDr
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold">
           Group
-          <input
-            type="text"
-            list={`${idPrefix}-groups`}
+          <SuggestInput
+            aria-label="Group"
+            options={groups}
             value={draft.category}
-            onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+            onChange={(category) => setDraft({ ...draft, category })}
             placeholder="Optional, e.g. Clients, Docs"
             className={inputClass}
           />
-          <datalist id={`${idPrefix}-groups`}>
-            {groups.map((g) => (
-              <option key={g} value={g} />
-            ))}
-          </datalist>
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold">
           Note
@@ -296,7 +292,7 @@ function AddLinkForm({ groups, defaultGroup }: { groups: string[]; defaultGroup:
 
   return (
     <form onSubmit={add} className="flex flex-col gap-3 ui-box p-4">
-      <LinkFields draft={draft} setDraft={(d) => (setDraft(d), setError(""))} groups={groups} idPrefix="add" />
+      <LinkFields draft={draft} setDraft={(d) => (setDraft(d), setError(""))} groups={groups} />
       {error && <p className={errorClass}>{error}</p>}
       <div>
         <button type="submit" className={primaryButtonClass} disabled={!draft.url.trim()}>
@@ -321,7 +317,7 @@ function EditLinkForm({ link, groups, onDone }: { link: Link; groups: string[]; 
 
   return (
     <form onSubmit={save} onKeyDown={(e) => e.key === "Escape" && onDone()} className="flex flex-col gap-3 rounded-md border border-[var(--accent)] bg-[var(--panel)] p-3">
-      <LinkFields draft={draft} setDraft={(d) => (setDraft(d), setError(""))} groups={groups} idPrefix={`edit-${link.id}`} />
+      <LinkFields draft={draft} setDraft={(d) => (setDraft(d), setError(""))} groups={groups} />
       {error && <p className={errorClass}>{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className={primaryButtonClass}>

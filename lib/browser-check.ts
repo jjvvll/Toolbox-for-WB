@@ -5,7 +5,7 @@
 
 import { existsSync } from "node:fs";
 import type { Browser, Page } from "playwright-core";
-import { assertPublic } from "./safe-fetch";
+import { assertPublic, isPrivateAddress } from "./safe-fetch";
 
 export type BrowserVerdict = {
   /** ok: the page is there. missing: the site says it doesn't exist. unknown: still can't tell. */
@@ -104,6 +104,9 @@ export async function browserCheck(url: string, network: string | null): Promise
         return (await isPublic(u)) ? route.continue() : route.abort();
       });
       const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: NAV_TIMEOUT_MS });
+      // Chrome looks the name up again by itself, so check where it really went.
+      const server = await res?.serverAddr().catch(() => null);
+      if (server && isPrivateAddress(server.ipAddress.replace(/^\[|\]$/g, ""))) return { verdict: "unknown", status: 0, note: "that address isn't a public website" };
       const status = res?.status() ?? 0;
       if (status === 404 || status === 410) return { verdict: "missing", status, note: status === 410 ? "gone (410)" : "not found" };
       // Social pages fill in their title and text with scripts after loading.

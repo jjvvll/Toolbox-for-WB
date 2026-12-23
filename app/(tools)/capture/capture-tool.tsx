@@ -230,7 +230,7 @@ export default function CaptureTool() {
   return (
     <div className="mt-6 space-y-5">
       {sql && <SqlModal sql={sql} onClose={() => setSql("")} />}
-      <div className="flex gap-2">
+      <div className="ui-group">
         {(["capture", "saved"] as const).map((t) => (
           <button key={t} type="button" onClick={() => (setTab(t), t === "saved" && void loadSaved())} aria-pressed={tab === t} className={`ui-chip${tab === t ? " ui-chip-on" : ""}`}>
             {t === "capture" ? "Capture a site" : "Saved in database"}
@@ -514,11 +514,13 @@ function PreviewModal({ title, html, css, js, hasScripts, shell, pageUrl, onClos
       <div className="space-y-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-lg font-bold">{title}</h2>
+          <div className="ui-group ui-quiet">
           {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => (
             <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`ui-chip${device === d ? " ui-chip-on" : ""}`}>
               {d}
             </button>
           ))}
+          </div>
           <button type="button" onClick={onClose} className={smallButton}>
             Close
           </button>

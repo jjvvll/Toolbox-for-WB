@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Google_Sans_Flex } from "next/font/google";
 import AnimeSceneLoader from "@/components/anime-scene-loader";
 import ClientTimerLoader from "@/components/client-timer-loader";
 import ErrorCapture from "@/components/error-capture";
@@ -7,8 +7,8 @@ import ExtensionBridge from "@/components/extension-bridge";
 import SyncAgent from "@/components/sync-agent";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const flex = Google_Sans_Flex({
+  variable: "--font-flex",
   subsets: ["latin"],
 });
 
@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${flex.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <ErrorCapture />

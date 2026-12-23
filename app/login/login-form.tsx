@@ -3,11 +3,19 @@
 import { useState } from "react";
 import { errorClass, inputClass, primaryButtonClass } from "@/components/ui";
 
-/** Only allow same-site relative paths as post-login destinations. */
-function safeNextPath(next: string | null | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-    ? next
-    : "/";
+/**
+ * Where to go after signing in: only ever a page of this site. The address is read the way the browser will
+ * read it (which drops tabs and line breaks, so "/<tab>/other.site" is another site) and then used whole.
+ */
+function safeNextUrl(next: string | null): string {
+  const home = new URL("/", window.location.origin);
+  try {
+    const url = new URL(next ?? "/", home);
+    if (url.origin === home.origin) return url.href;
+  } catch {
+    // Not an address at all.
+  }
+  return home.href;
 }
 
 export default function LoginForm() {
@@ -31,7 +39,7 @@ export default function LoginForm() {
       }
       // Full navigation so the proxy sees the new cookie on every request.
       const next = new URLSearchParams(window.location.search).get("next");
-      window.location.replace(safeNextPath(next));
+      window.location.replace(safeNextUrl(next));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setPassword("");

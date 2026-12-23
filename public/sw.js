@@ -9,7 +9,7 @@
 // which a worker can't read; it goes out the next time the app is opened.
 
 const DB_NAME = "toolbox-notes";
-const TABLES = ["notes", "folders", "templates", "links", "client_state"];
+const TABLES = ["notes", "folders", "templates", "links", "client_state", "tracker"];
 const CHUNK = 40;
 
 self.addEventListener("install", () => self.skipWaiting());

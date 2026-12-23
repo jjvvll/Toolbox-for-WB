@@ -186,9 +186,9 @@ create index if not exists links_category_idx on public.links (category);
 -- `data` (data->'value'); `client` and `kind` are copied out for browsing in the Table Editor.
 -- Which client is open is kept per computer, not here. Safe to run again.
 create table if not exists public.client_state (
-  id text primary key,                    -- <note id>:palette or <note id>:timer (_general: no client open)
+  id text primary key,                    -- <note id>:palette or <note id>:timer (_general: no client open); <tracker id>:seo or :verbiage (page copy); _auth:… (the login: ended logins and wrong password counts, kept on the server)
   client text not null default '',        -- the note's id; empty for no client
-  kind text not null default '',          -- palette or timer
+  kind text not null default '',          -- palette, timer, seo, verbiage, active or guides (the guideline links: _app:guides)
   data jsonb not null,
   updated_at bigint not null,             -- the app's edit time (ms since 1970)
   deleted boolean not null default false, -- deleted in the app (its note was deleted); kept so other browsers learn about it
@@ -240,3 +240,25 @@ alter table public.captures add column if not exists scripts jsonb not null defa
 -- Added 2026-12-19: the page around each captured element (the <html> and <body> attributes and the
 -- wrapper tags it sits in), so the preview can rebuild it. Safe to run again.
 alter table public.captures add column if not exists shell jsonb not null default '{}'::jsonb;
+
+-- Added 2026-12-23: the Tracker tool's jobs (websites and revision rounds). Stored like notes: the
+-- whole entry in `data`, with the columns worth browsing copied out. TRACKER_SQL in
+-- app/api/sync/route.ts is this same query, shown in the app when the table is missing.
+-- Safe to run again.
+create table if not exists public.tracker (
+  id text primary key,
+  kind text not null default '',          -- wd (website from scratch) or rr (revision round)
+  name text not null default '',
+  type text not null default '',          -- the plan (wd) or revision type (rr)
+  status text not null default '',        -- rfqa, sfa, done or paused; empty for none yet
+  work_date text not null default '',     -- the work day in the Philippines, YYYY-MM-DD
+  data jsonb not null,
+  updated_at bigint not null,             -- the app's edit time (ms since 1970)
+  deleted boolean not null default false, -- deleted in the app; kept so other browsers learn about it
+  synced_at timestamptz not null default now()
+);
+
+-- Right after the table, so it's never open: no policies, so the public key can't read or change it.
+alter table public.tracker enable row level security;
+
+create index if not exists tracker_work_date_idx on public.tracker (work_date);

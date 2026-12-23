@@ -20,8 +20,9 @@ const MAX_TEXT = 3000;
 /** Fired on window whenever the log changes, so the log page and badge can update. */
 export const LOG_EVENT = "errorlog:change";
 
-// Harmless browser notices, not failures.
-const IGNORE = /^ResizeObserver loop|^Script error\.?$/;
+// Harmless notices, not failures: the browser's, and the dev server's when a page is still open from before an
+// edit (its older code keeps working and says so on every use; reloading the page ends it).
+const IGNORE = /^ResizeObserver loop|^Script error\.?$|^Unexpected import of module .* which was deleted by an HMR update$/;
 
 /** API keys never go into the log, even if a message or URL contains one. */
 export const redact = (s: unknown) =>

@@ -2,9 +2,12 @@ import type { NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { parseSavedRoot, savedRootColorNames } from "@/app/(tools)/color-palette/lib/saved-root";
 import { siteTemplateOf } from "@/app/(tools)/sections/lib/template";
+import type { Note, TrackerEntry } from "@/app/(tools)/notes/lib/db";
+import { bdView, websiteOf } from "@/app/(tools)/tracker/lib/bd";
+import { copyId, copyOf, pageCopyView } from "@/app/(tools)/tracker/lib/page-copy";
 
 // What the Toolbox Companion extension reads and writes: which client is open, and that client's note,
-// palette and timer, straight from the database. The browser extension never holds the database key:
+// BD, page copy, palette and timer, straight from the database. The browser extension never holds the database key:
 // it asks here, signed in with the app's own login like every /api route.
 // The open client is the client_state record "_app:active" (the app's sync keeps it up to date too).
 
@@ -41,7 +44,7 @@ export async function GET(request: NextRequest) {
   const active = await db.from("client_state").select("data, updated_at").eq("id", ACTIVE_ID).maybeSingle();
   if (active.error) return failure(active.error);
   const client = clientOf(active.data as StateRow | null);
-  const out: Record<string, unknown> = { client, activeAt: (active.data as StateRow | null)?.updated_at ?? 0, now: Date.now(), note: null, timer: null, colors: [], vars: null, templateLabel: null, siteTemplate: "producer" };
+  const out: Record<string, unknown> = { client, activeAt: (active.data as StateRow | null)?.updated_at ?? 0, now: Date.now(), note: null, bd: null, pages: pageCopyView(null, null, {}), timer: null, colors: [], vars: null, templateLabel: null, siteTemplate: "producer" };
 
   if (client) {
     const [note, states] = await Promise.all([
@@ -52,6 +55,24 @@ export async function GET(request: NextRequest) {
     if (states.error) return failure(states.error);
     const row = note.data as { data: Record<string, unknown>; deleted: boolean } | null;
     out.note = row && !row.deleted ? row.data : null;
+    if (out.note) {
+      // Their website in the tracker holds the BD and page copy: linked to the note, or named like it. Without the
+      // tracker's table (its SQL not run yet) there's just neither.
+      const theirs = out.note as Note;
+      const websites = () => db.from("tracker").select("data").eq("deleted", false).eq("kind", "wd");
+      const title = theirs.title.trim().replace(/[\\%_]/g, "\\$&");
+      const [linked, named] = await Promise.all([websites().eq("data->>noteId", client).limit(5), title ? websites().ilike("name", `${title}%`).limit(20) : null]);
+      const found = [...(linked.data ?? []), ...(named?.data ?? [])] as { data: TrackerEntry }[];
+      const website = websiteOf([...new Map(found.map((r) => [r.data.id, r.data])).values()], theirs);
+      out.bd = bdView(website, theirs);
+      if (website) {
+        const ids = [copyId(website.id, "seo"), copyId(website.id, "verbiage")];
+        const copies = await db.from("client_state").select("id, data").eq("deleted", false).in("id", ids);
+        if (copies.error) return failure(copies.error);
+        const [seo, verbiage] = ids.map((id) => copyOf((copies.data as { id: string; data: { value: unknown } }[]).find((r) => r.id === id)?.data));
+        out.pages = pageCopyView(website, theirs, { seo, verbiage });
+      }
+    }
     const valueOf = (id: string) => {
       const r = (states.data as { id: string; data: { value?: unknown } | null; deleted: boolean }[]).find((s) => s.id === id);
       return r && !r.deleted ? (r.data?.value ?? null) : null;

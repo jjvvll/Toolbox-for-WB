@@ -113,7 +113,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       <span className="ui-tag w-24 shrink-0">{label}</span>
-      {children}
+      <div className="ui-group min-w-0 flex-1 basis-72">{children}</div>
     </div>
   );
 }

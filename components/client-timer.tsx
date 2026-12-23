@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dataKey, getActiveClient, subscribeClientData, writeClientData } from "@/lib/active-client";
+import { remainingOf, type TimerState } from "@/lib/timer-state";
 
 /*
  * A countdown for client work that stays pinned to the bottom-left of every page.
@@ -13,19 +14,6 @@ import { dataKey, getActiveClient, subscribeClientData, writeClientData } from "
  * note pauses the timer being left (see setActiveClient), and coming back shows it paused.
  */
 
-
-type TimerState = {
-  /** Who the time is for (optional). */
-  label: string;
-  /** The length that was set, for the progress bar. */
-  totalMs: number;
-  /** When it runs out; null while paused. */
-  endsAt: number | null;
-  /** Time left while paused. */
-  pausedMs: number;
-  /** The alarm has gone off for this run. */
-  alerted: boolean;
-};
 
 // The parsed state is cached by its raw string, so useSyncExternalStore sees a stable value.
 let cachedKey: string | null = null;
@@ -49,9 +37,6 @@ function readState(): TimerState | null {
 const writeState = (next: TimerState | null) => writeClientData("timer", getActiveClient(), next);
 // Another client, another tab, or a newer timer from the database (another computer).
 const subscribe = subscribeClientData;
-
-const remainingOf = (s: TimerState, now: number) =>
-  s.endsAt === null ? s.pausedMs : Math.max(0, s.endsAt - now);
 
 function format(ms: number) {
   const total = Math.ceil(ms / 1000);
@@ -101,10 +86,19 @@ function ClockIcon() {
   );
 }
 
-const smallButton =
-  "rounded-md border border-[var(--line)] bg-[var(--raised)] px-2.5 py-1 text-xs font-bold text-[var(--ink)] hover:bg-[var(--tint)]";
-const numberInput =
-  "w-16 rounded-md border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-center font-semibold text-lg outline-none focus:bg-[var(--tint)]";
+const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" className="h-5 w-5" aria-hidden>
+    <path d="M9 6v12M15 6v12" />
+  </svg>
+);
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" className="h-5 w-5" aria-hidden>
+    <path d="M8 5.5v13l11-6.5z" />
+  </svg>
+);
+
+const smallButton = "bg-[var(--raised)] px-3 py-1.5 text-xs font-bold text-[var(--ink)] hover:bg-[var(--tint)]";
+const numberInput = "w-16 rounded-md border px-2 py-1 text-center font-semibold text-lg outline-none";
 
 /** `client`: the open client's name, which the timer is for (null: no client open). */
 export default function ClientTimer({ client }: { client: string | null }) {
@@ -131,23 +125,28 @@ export default function ClientTimer({ client }: { client: string | null }) {
   // Alarm once when it reaches zero. Marking it first stops other open tabs beeping too.
   const alarmed = useRef(false);
   useEffect(() => {
+    // Time on it again, however it was started (the tracker starts it too): it can ring again.
+    if (state && !done) alarmed.current = false;
     if (!state || !done || state.alerted || alarmed.current) return;
     alarmed.current = true;
     writeState({ ...state, alerted: true });
     beep();
     if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("Time's up", { body: state.label ? `${state.label}: time's up` : "Your client timer has finished." });
+      new Notification("Time's up", { body: [state.label, state.task?.label].filter(Boolean).join(", ") || "Your client timer has finished." });
     }
   }, [state, done]);
 
   if (pathname === "/login") return null;
+
+  // A tracker job can be timed without a client: its own client's name was saved with it.
+  const name = client ?? (state?.task && state.label ? state.label : null);
 
   const start = (totalMinutes: number) => {
     if (totalMinutes <= 0) return;
     const totalMs = totalMinutes * 60_000;
     alarmed.current = false;
     setNow(Date.now());
-    writeState({ label: client ?? "", totalMs, endsAt: Date.now() + totalMs, pausedMs: 0, alerted: false });
+    writeState({ label: name ?? "", totalMs, endsAt: Date.now() + totalMs, pausedMs: 0, alerted: false, ...(state?.task ? { task: state.task } : {}) });
     setOpen(false);
     // Ask once, so the alarm can also show when this tab is in the background.
     if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
@@ -176,8 +175,11 @@ export default function ClientTimer({ client }: { client: string | null }) {
 
   // Always says whose timer this is: the client's current name (they may have been renamed
   // since it started), or No client.
-  const whose = client ? (
-    <span className="max-w-36 truncate text-xs font-bold">{client}</span>
+  const whose = name ? (
+    <span className="flex min-w-0 max-w-44 flex-col text-left leading-tight">
+      <span className="truncate text-xs font-bold">{name}</span>
+      {state?.task && <span className="truncate text-[11px]">{state.task.label}</span>}
+    </span>
   ) : (
     <span className="text-xs font-bold text-[var(--soft)]">No client</span>
   );
@@ -189,20 +191,20 @@ export default function ClientTimer({ client }: { client: string | null }) {
         <div
           role="dialog"
           aria-label="Client timer"
-          className="w-72 max-w-full rounded-md border border-[var(--line)] bg-[var(--panel)] p-3 shadow-lg"
+          className="ui-window w-72 max-w-full p-4"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2">
               <span className="ui-tag shrink-0">Timer</span>
-              {client ? <span className="truncate font-semibold text-sm">{client}</span> : <span className="text-sm font-bold text-[var(--soft)]">No client</span>}
+              {name ? <span className="truncate font-semibold text-sm">{name}</span> : <span className="text-sm font-bold text-[var(--soft)]">No client</span>}
             </span>
-            <button type="button" onClick={() => setOpen(false)} className="px-1 text-lg font-bold leading-none" aria-label="Close">
+            <button type="button" onClick={() => setOpen(false)} className="ui-bar-button text-lg leading-none" aria-label="Close">
               ×
             </button>
           </div>
 
           {state && (
-            <div className="mb-3 flex flex-wrap gap-1.5 border-b border-dashed border-[var(--line)] pb-3">
+            <div className="mb-3 flex flex-wrap gap-1.5 border-b border-[var(--line)] pb-3">
               {done ? null : running ? (
                 <button type="button" className={smallButton} onClick={pause}>
                   Pause
@@ -225,7 +227,7 @@ export default function ClientTimer({ client }: { client: string | null }) {
           )}
 
           <p className="mb-3 text-xs text-[var(--soft)]">
-            {client ? "This client's own timer." : "The general timer, for when no client is open."} Switch client at the bottom right.
+            {state?.task ? `Timing ${state.task.label}, from the tracker.` : client ? "This client's own timer." : "The general timer, for when no client is open."} Switch client at the bottom right.
           </p>
 
           <form
@@ -243,7 +245,7 @@ export default function ClientTimer({ client }: { client: string | null }) {
               Minutes
               <input type="number" min={0} max={59} value={minutes} onChange={(e) => setMinutes(e.target.value)} className={`${numberInput} mt-1 block`} />
             </label>
-            <button type="submit" className="ml-auto bg-[var(--accent)] px-3 py-1.5 text-sm font-bold text-[var(--on-accent)] hover:bg-blue-700">
+            <button type="submit" className="ml-auto bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] hover:bg-blue-700">
               {state ? "Restart" : "Start"}
             </button>
           </form>
@@ -258,35 +260,44 @@ export default function ClientTimer({ client }: { client: string | null }) {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        title={state ? "Timer: click for pause, add time or stop" : "Set a countdown timer"}
-        className={`relative flex items-center gap-2 overflow-hidden rounded-md border border-[var(--line)] px-3 py-2 shadow-lg transition-colors duration-[120ms] ${
-          done ? "animate-pulse bg-[var(--danger)] text-[var(--on-danger)]" : "border-[var(--band-line)]! bg-[var(--band)] text-[var(--ink)] hover:bg-[var(--tint)]"
+      {/* On wide screens it's as wide as the tools above it. */}
+      <div
+        className={`relative flex max-w-full items-center gap-1 overflow-hidden rounded-3xl shadow-lg min-[1520px]:w-[clamp(10.5rem,calc((100vw-72rem)/2-2.5rem),15rem)] ${
+          done ? "animate-pulse bg-[var(--danger)] text-[var(--on-danger)]" : state ? "bg-[var(--tint)]" : "bg-[var(--rail)]"
         }`}
       >
-        <ClockIcon />
-        {state ? (
-          <>
-            <span className="font-semibold text-base tabular-nums" aria-live="off">
-              {done ? "Time's up" : format(left)}
-            </span>
-            {whose}
-            {!running && !done && <span className="ui-badge">Paused</span>}
-            {/* How much of the set time is left. */}
-            {!done && (
-              <span aria-hidden className="absolute bottom-0 left-0 h-[3px] bg-[var(--accent)]" style={{ width: `${progress * 100}%` }} />
-            )}
-          </>
-        ) : (
-          <>
-            <span className="font-semibold text-sm">Timer</span>
-            {whose}
-          </>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          title={state ? "Timer: click for pause, add time or stop" : "Set a countdown timer"}
+          className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-3xl py-2 pl-4 text-left min-[1520px]:py-3 min-[1520px]:pl-5 ${state ? "pr-1 min-[1520px]:flex-col min-[1520px]:items-start min-[1520px]:gap-0.5" : "pr-4 hover:bg-[var(--raised)]"}`}
+        >
+          {state ? (
+            <>
+              <span className="flex flex-wrap items-center gap-x-2 text-xl leading-7 font-bold whitespace-nowrap tabular-nums min-[1520px]:text-[1.4rem]" aria-live="off">
+                {done ? "Time's up" : format(left)}
+                {!running && !done && <span className="ui-badge">Paused</span>}
+              </span>
+              {/* On a phone the client's own badge says it, just above. */}
+              <span className="min-w-0 max-w-full max-sm:hidden">{whose}</span>
+            </>
+          ) : (
+            <>
+              <ClockIcon />
+              <span className="text-sm font-bold">Timer</span>
+              {whose}
+            </>
+          )}
+        </button>
+        {state && !done && (
+          <button type="button" onClick={running ? pause : resume} aria-label={running ? "Pause the timer" : "Resume the timer"} title={running ? "Pause" : "Resume"} className={`ui-round m-1.5 h-9! w-9! min-[1520px]:mr-3 min-[1520px]:h-11! min-[1520px]:w-11! ${running ? "ui-round-on" : ""}`}>
+            {running ? <PauseIcon /> : <PlayIcon />}
+          </button>
         )}
-      </button>
+        {/* How much of the set time is left. */}
+        {state && !done && <span aria-hidden className="absolute bottom-0 left-0 h-[3px] bg-[var(--accent)]" style={{ width: `${progress * 100}%` }} />}
+      </div>
     </div>
   );
 }

@@ -17,6 +17,9 @@ One value, saved in the database (the `client_state` record `_app:active`), is t
 ## The panel
 - **Top:** the client, their timer, and their colours (click one to copy; "Use these colours on this page" adds the client's `:root` variables to the site).
 - **Notes tab:** the open client's checklist (every highlight in the note, with done / not done; ticking stays in the note window), then each section of the note and its links, with Copy text.
+- **Float the colours on every tab** (at the top): a small box with the client's colours on every website. Click a colour to copy its hex. Drag it by its top bar, or click ⠿ for the next corner; it sits in the same place in every tab. – makes it small, ✕ turns it off everywhere. Chrome doesn't allow it on its own pages (new tab, settings, the Web Store).
+- **BD tab:** the open client's briefing document from the Tracker (name, email, phones, address, links). Click a row to copy it; a phone is copied with its label (`Mobile: (512) 555-0100`). With no client open, it's the BD of the task being timed. Fill it in or change it in the Tracker.
+- **Pages tab:** the open client's SEO and site verbiage, imported as CSV files in the Tracker (**Page copy** on the client's row). Click a row to copy it. **Copy prompt** gives the prompt that makes the CSV, with the client's name and bio filled in; paste the internal tool's result after it.
 - **CSS tab:** pick a template. Gallery styles, tiers, moods, effects and logo hover are one-at-a-time (picking one replaces the last); Logo add-ons are tick boxes that stack on top. Your own CSS applies as you type. **Re-apply on reload** brings it back when the site reloads.
 - **Heading** fills the opening that is already on the page (`.opening-description`, or `.opening-search__description` on Visionary). **Profile** goes into a boxed text (Producer, Masterpiece) or full bleed CTA (Visionary) description: the extension adds its own empty section right after the opening and never overwrites a real one. Fill the Selector box (or Pick) to put any design in any element instead.
 
@@ -36,6 +39,13 @@ One value, saved in the database (the `client_state` record `_app:active`), is t
 - **Pick an element** (up/down arrows move to the parent or child), and its cleaned HTML plus every CSS rule on the page that styles it (media queries, hover/::before rules, used keyframes and fonts, the `var(--x)` variables with their values, and how it looks now) is copied automatically. Other sites' stylesheets the page hides from scripts are fetched by the extension.
 - **Copy HTML + CSS / HTML / CSS**, or **Download file** when it is too long to paste.
 - **Add to homepage kit** puts it in the kit.
+
+## Rules tab: text of any website, into the note
+- **Pick an element** on any site (made for state, MLS and brokerage rules pages). Its text appears in the panel with its headings, lists (lettered ones too), bold and links. Click in it to edit it.
+- **Take more / Take less** moves to the part of the page around it and back. When the page keeps text folded away (closed accordions), a tick box adds it.
+- **Add to note** puts it at the end of State, MLS or Brokerage compliance, or a section of the note page, of the client named at the top, and saves the page's link. This needs the Toolbox open in a tab.
+- **Notion pages:** all of a long page is read (it scrolls through by itself, then goes back to where you were), numbered and lettered lists are kept, and properties, discussions and buttons are left out. Open closed toggles first.
+- PDFs and text in pictures can't be picked: paste a screenshot of them into the note instead.
 
 ## Homepage kit (CSS tab)
 Add each part of the homepage you theme (opening, gallery, profile, footer…). **Copy all** or **Download file** gives one text: instructions for the AI (write one matching theme, no border-radius on containers), the client's colours, then every element's HTML and CSS. Kept per site; **Re-read all** refreshes it from the page. After updating the extension, reload it at `chrome://extensions` (it asks for the new clipboard permission).

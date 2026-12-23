@@ -74,18 +74,16 @@ export function transformPath(d: string, sx: number, sy: number, tx: number, ty:
   return out.replace(/^m/, "M");
 }
 
-/** Parses Potrace's SVG: returns path data with its group transform baked in. */
-export function potraceToPaths(svg: string, decimals: number): string[] {
+/**
+ * Parses Potrace's SVG: returns path data with its group transform baked in, then scaled by
+ * `scale` and moved to `x`, `y`.
+ */
+export function potraceToPaths(svg: string, decimals: number, scale = 1, x = 0, y = 0): string[] {
   const t = svg.match(/translate\(([-\d.e]+),([-\d.e]+)\)\s*scale\(([-\d.e]+),([-\d.e]+)\)/);
   const [tx, ty, sx, sy] = t ? t.slice(1).map(Number) : [0, 0, 1, 1];
   return [...svg.matchAll(/<path d="([^"]+)"/g)]
-    .map((m) => transformPath(m[1], sx, sy, tx, ty, decimals))
+    .map((m) => transformPath(m[1], sx * scale, sy * scale, tx * scale + x, ty * scale + y, decimals))
     .filter((d) => d.length > 2);
-}
-
-/** Tidies imagetracer's absolute path data: "M 1 2 L 3 4 Z " -> "M1 2L3 4Z". */
-export function compactPath(d: string): string {
-  return d.replace(/\s*([A-Za-z])\s*/g, "$1").trim();
 }
 
 export function buildSvg(
@@ -93,14 +91,11 @@ export function buildSvg(
   height: number,
   groups: Group[],
   background?: string,
-  /** Thin same-color stroke that hides hairline seams between adjacent color shapes. */
-  seamStroke = false,
 ): string {
   const lines = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">`];
   if (background) lines.push(`  <rect id="background" width="${width}" height="${height}" fill="${background}"/>`);
   groups.forEach((g, i) => {
     const attrs = [`id="color-${i + 1}"`, `fill="${g.color}"`];
-    if (seamStroke) attrs.push(`stroke="${g.color}"`, `stroke-width="0.5"`, `stroke-linejoin="round"`);
     if (g.opacity !== undefined && g.opacity < 1) attrs.push(`opacity="${fmt(g.opacity, 2)}"`);
     lines.push(`  <g ${attrs.join(" ")}>`);
     for (const d of g.paths) lines.push(`    <path d="${d}"/>`);

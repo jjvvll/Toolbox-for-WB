@@ -26,9 +26,7 @@ export function Pill({ active, onClick, children }: { active: boolean; onClick: 
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full px-3 py-1 text-sm ${
-        active ? "bg-foreground text-background" : "border border-zinc-300 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
-      }`}
+      className={`ui-chip ${active ? "ui-chip-on" : ""}`}
     >
       {children}
     </button>

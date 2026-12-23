@@ -10,7 +10,7 @@ export default function LogoToSvgPage() {
   return (
     <>
       <ToolHeader title="Logo to SVG">
-        Convert a PNG or JPG logo into a clean, editable SVG. Tracing runs in your browser; the image is never uploaded.
+        Convert a PNG, JPG or WebP logo into a clean, editable SVG. Tracing runs in your browser; the image is never uploaded.
       </ToolHeader>
       <LogoToSvgLoader />
     </>

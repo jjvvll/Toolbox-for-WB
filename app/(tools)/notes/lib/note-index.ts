@@ -4,8 +4,9 @@
 // note in full (several MB with long notes) after each save.
 
 import { useMemo, useSyncExternalStore } from "react";
-import { htmlToPlainText } from "./convert";
-import { LINK_FIELDS, NOTE_SECTIONS, db, onRecordsChanged, sectionsOf, type LinkKey, type Note } from "./db";
+import { hasWords, htmlToPlainText } from "./convert";
+import { complianceEntries, complianceOf } from "./compliance";
+import { COMPLIANCE_PARTS, LINK_FIELDS, NOTE_SECTIONS, db, onRecordsChanged, sectionsOf, type ComplianceKey, type LinkKey, type Note } from "./db";
 
 export type NoteSummary = {
   id: string;
@@ -16,6 +17,8 @@ export type NoteSummary = {
   preview: string;
   /** The top links that are filled in. */
   links: Partial<Record<LinkKey, string>>;
+  /** The states, MLSs and brokerages named on its Compliance page. */
+  places: Record<ComplianceKey, string[]>;
   /** Which parts after Main ticket have something in them. */
   filled: string[];
   folderId: string | null;
@@ -37,18 +40,22 @@ export function summarize(note: Note): NoteSummary {
         note.sectionLinks?.[x.key]?.trim() ||
         (x.key === "design" && note.design && (note.design.moodboard.trim() || htmlToPlainText(note.design.typography + note.design.summary + note.design.more))),
     ).map((x) => x.label),
+    ...(hasWords(note.rfqa) ? ["RFQA notes"] : []),
   ];
   const links: Partial<Record<LinkKey, string>> = {};
   for (const f of LINK_FIELDS) {
     const v = note.links?.[f.key]?.trim();
     if (v) links[f.key] = v;
   }
+  const compliance = complianceOf(note);
+  const names = (key: ComplianceKey) => complianceEntries(compliance[key]).map((e) => e.title.trim()).filter(Boolean);
   return {
     id: note.id,
     title: note.title ?? "",
     text: note.text ?? "",
     preview: htmlToPlainText(note.content ?? "").slice(0, PREVIEW_LENGTH * 2).replace(/\s+/g, " ").trim().slice(0, PREVIEW_LENGTH),
     links,
+    places: Object.fromEntries(COMPLIANCE_PARTS.map((p) => [p.key, names(p.key)])) as Record<ComplianceKey, string[]>,
     filled,
     folderId: note.folderId ?? null,
     tags: note.tags ?? [],

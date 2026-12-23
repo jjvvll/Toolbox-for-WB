@@ -45,7 +45,7 @@ function ErrorBadge({ tool, count }: { tool: Tool; count: number }) {
 }
 
 const itemClass = (active: boolean) =>
-  `flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-[120ms] ${
+  `flex items-center gap-1.5 py-1.5 pr-2.5 pl-2 text-sm font-medium transition-colors duration-[120ms] ${
     active ? "" : "text-[var(--ink)]"
   }`;
 
@@ -71,7 +71,7 @@ function ToolLink({
       href={tool.href}
       aria-current={active ? "page" : undefined}
       title={`${tool.name}: ${tool.description}`}
-      className={`${itemClass(active)} ${wrap ? "" : "whitespace-nowrap"} ${compact ? "lg:px-2 lg:py-1.5 lg:text-[13px]" : ""}`}
+      className={`${itemClass(active)} ${wrap ? "min-h-[clamp(34px,4.3vh,42px)]" : "whitespace-nowrap"} ${compact ? "lg:px-2 lg:py-1.5 lg:text-[13px]" : ""}`}
     >
       <span className="flex h-6 w-6 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">{tool.icon}</span>
       <span className={wrap ? "min-w-0 leading-tight" : compact ? "lg:min-w-0 lg:truncate" : ""}>{tool.name}</span>
@@ -97,7 +97,7 @@ export default function ToolTabs() {
   return (
     // Phones and tablets: one pinned row that scrolls sideways. Laptops (lg): every tool at once,
     // website tools on the left half and media on the right, like the side rails.
-    <nav aria-label="Tools" className="ui-rail sticky top-2 z-30 p-1.5 lg:static min-[1520px]:hidden">
+    <nav aria-label="Tools" className="ui-rail sticky top-2 z-30 p-2 shadow-lg lg:static lg:shadow-none min-[1520px]:hidden">
       <ul className="flex gap-1 overflow-x-auto [scrollbar-width:thin] lg:grid lg:grid-cols-[auto_1fr_1fr] lg:items-stretch lg:overflow-visible">
         <li className="shrink-0">
           <Link href="/" title="Dashboard" className={itemClass(false)}>
@@ -108,7 +108,7 @@ export default function ToolTabs() {
         {TOOL_GROUPS.map((g) => (
           <li key={g.id} className="flex shrink-0 gap-1 lg:min-w-0">
             <span aria-hidden className="my-1.5 w-px shrink-0 bg-[var(--band-line)]" />
-            <ul className="flex gap-1 lg:grid lg:min-w-0 lg:flex-1 lg:grid-cols-3 lg:gap-0.5" aria-label={g.label}>
+            <ul className="flex gap-1 lg:grid lg:min-w-0 lg:flex-1 lg:grid-cols-3 lg:content-start lg:gap-0.5" aria-label={g.label}>
               {toolsIn(g.id).map((tool) => {
                 const active = isActive(pathname, tool.href);
                 return (
@@ -132,7 +132,7 @@ function Rail({ side, group, withDashboard }: { side: "left" | "right"; group: (
   return (
     <nav
       aria-label={group.label}
-      className={`ui-rail fixed top-6 z-30 hidden max-h-[calc(100vh-3rem)] w-[clamp(10.5rem,calc((100vw-72rem)/2-2.5rem),15rem)] flex-col gap-1 overflow-y-auto p-2 [scrollbar-color:var(--soft)_transparent] min-[1520px]:flex ${
+      className={`ui-rail fixed top-6 z-30 hidden max-h-[calc(100vh-3rem)] w-[clamp(10.5rem,calc((100vw-72rem)/2-2.5rem),15rem)] flex-col gap-1 overflow-y-auto p-2 [scrollbar-color:var(--soft)_transparent] [scrollbar-width:thin] min-[1520px]:flex ${
         side === "left" ? "left-4" : "right-4"
       }`}
     >
@@ -146,7 +146,7 @@ function Rail({ side, group, withDashboard }: { side: "left" | "right"; group: (
           </Link>
         </>
       )}
-      <span className="px-2.5 pb-1 pt-1.5 text-[13px] font-semibold text-[var(--accent)]">{group.label}</span>
+      <span className="px-3.5 pb-1 pt-1.5 text-[13px] text-[var(--soft)]">{group.label}</span>
       <ul className="flex flex-col gap-0.5">
         {toolsIn(group.id).map((tool) => (
           <li key={tool.href}>

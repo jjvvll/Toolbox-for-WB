@@ -4,6 +4,8 @@
 import { getStyleProperty, isValidCSSStyleValue, type Editor } from "@tiptap/react";
 import Highlight from "@tiptap/extension-highlight";
 import { Fragment, Slice, type Node as DocNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 /** Highlighter colors: all light, so dark text is readable on each. */
 export const HIGHLIGHTS = [
@@ -15,6 +17,59 @@ export const HIGHLIGHTS = [
 ];
 
 const newHighlightId = () => crypto.randomUUID().slice(0, 8);
+
+type Ranges = { from: number; to: number }[];
+
+/** The highlight picked in the checklist, marked where it is in the note. Only shown, never saved with the note. */
+const spotKey = new PluginKey<DecorationSet>("highlightSpot");
+let spotted: Editor | null = null;
+
+/** Marks a highlight (its text and its lines) in the note, in place of the one marked before. */
+export function spotHighlight(editor: Editor, ranges: Ranges) {
+  clearSpot();
+  spotted = editor;
+  editor.view.dispatch(editor.state.tr.setMeta(spotKey, ranges));
+}
+
+function clearSpot() {
+  const was = spotted;
+  spotted = null;
+  if (was && !was.isDestroyed) was.view.dispatch(was.state.tr.setMeta(spotKey, []));
+}
+
+function spotDecorations(doc: DocNode, ranges: Ranges) {
+  const out: Decoration[] = [];
+  const lines = new Set<number>();
+  for (const { from, to } of ranges) {
+    out.push(Decoration.inline(from, to, { class: "hl-spot" }));
+    doc.nodesBetween(from, to, (node, pos) => {
+      if (!node.isTextblock || lines.has(pos)) return;
+      lines.add(pos);
+      out.push(Decoration.node(pos, pos + node.nodeSize, { class: "hl-spot-line" }));
+    });
+  }
+  return DecorationSet.create(doc, out);
+}
+
+// The mark stays until you click or type in any field of the note; ticking the item keeps it.
+const spotPlugin = () =>
+  new Plugin<DecorationSet>({
+    key: spotKey,
+    state: {
+      init: () => DecorationSet.empty,
+      apply: (tr, set) => {
+        const ranges = tr.getMeta(spotKey) as Ranges | undefined;
+        return ranges ? spotDecorations(tr.doc, ranges) : set.map(tr.mapping, tr.doc);
+      },
+    },
+    props: {
+      decorations: (state) => spotKey.getState(state),
+      handleDOMEvents: {
+        mousedown: () => (clearSpot(), false),
+        keydown: () => (clearSpot(), false),
+      },
+    },
+  });
 
 export const NoteHighlight = Highlight.extend({
   addAttributes() {
@@ -33,6 +88,7 @@ export const NoteHighlight = Highlight.extend({
       },
     };
   },
+  addProseMirrorPlugins: () => [spotPlugin()],
   addKeyboardShortcuts() {
     return {
       "Mod-Shift-h": () => {

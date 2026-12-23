@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Night desk: neutral greys, soft white text and one muted yellow accent, for long
-   working days. On dark backgrounds, yellow and white text tired readers least and red
-   most (Fan et al. 2024, Sensors 24(11):3516), so red is for errors only, and body text
-   keeps a high contrast without being pure white on pure black.
-   Everything sits in a solid container with an edge, one step lighter than what is
-   behind it: page, panel, box, button.
+   Tiles: filled shapes on a dark page, in the night desk colors: neutral greys, soft white
+   text and one muted yellow accent, for long working days. On dark backgrounds, yellow and
+   white text tired readers least and red most (Fan et al. 2024, Sensors 24(11):3516), so red
+   is for errors only, and body text keeps a high contrast without being pure white on black.
+   A container is a fill one clear step lighter than what is behind it, without an outline.
+   Shape says what a thing is: round is something to press, a big soft corner is a container,
+   and things that belong together are joined, with small corners where they touch.
    Tokens first; the Tailwind palette is mapped onto them so every tool page
    (which uses zinc for neutrals and blue for actions) picks the style up.
    The app is dark only. The scales are flipped: low numbers are dark fills,
@@ -16,21 +17,28 @@
 :root {
   --ground: #161615; /* the page */
   --well: #1b1b1a; /* fields, code and other sunken areas */
-  --panel: #252523; /* the tool page, windows */
-  --box: #2f2f2c; /* a container on a panel */
-  --raised: #42423d; /* buttons */
-  --band: #3b392e; /* side rails, page headers, title bars */
-  --band-line: #625e4a;
+  --panel: #1f1f1e; /* windows and menus, which float and so keep an edge */
+  --rail: #252523; /* the tool menus at the sides */
+  --box: #2f2f2c; /* a tile */
+  --nest: #3a3a36; /* a tile in a tile */
+  --raised: #474741; /* buttons */
+  --track: #42423d; /* what a bar fills */
+  --band: #3b392e; /* title bars, table headings */
+  --band-line: #625e4a; /* the chosen one among quiet buttons */
   --ink: #efede4; /* text */
   --soft: #c4c1b5; /* secondary text */
   --line: #53524b; /* dividers and panel edges */
   --control: #8f8d82; /* edges of fields: 3:1 on every surface */
-  --tint: #4b4833; /* hovered and selected */
+  --tint: #4b4833; /* hovered, being worked on, and the week's tile */
   --accent: #e8d88c; /* the one action color */
   --on-accent: #2b2610; /* text on it */
   --danger: #f29a8f;
   --on-danger: #3b100b;
-  --font-body: var(--font-geist-sans), Arial, sans-serif;
+  --font-body: var(--font-flex), "Segoe UI", Arial, sans-serif;
+
+  --press: 20px; /* the corner of anything to press: a full pill up to 40px tall */
+  --tile: 24px;
+  --joint: 8px; /* where joined things touch */
 
   --background: var(--panel);
   --foreground: var(--ink);
@@ -109,13 +117,13 @@
   --color-sky-900: #c8e6f8;
   --color-yellow-200: #67571c;
 
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 8px;
-  --radius-3xl: 10px;
+  --radius-xs: 4px;
+  --radius-sm: 7px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 22px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
 
   --font-weight-bold: 600;
 
@@ -159,12 +167,15 @@ body {
 @layer base {
   h1,
   h2 {
-    font-weight: 600;
+    font-weight: 700;
   }
-  :is(button, input, textarea, select) {
+  :is(input, textarea) {
     border-radius: var(--radius-md);
   }
-  /* Outlined buttons are solid too, so they read as buttons on any surface. */
+  button {
+    border-radius: var(--press);
+  }
+  /* Outlined buttons are filled too, so they read as buttons on any surface. */
   :is(button, label)[class*="border-zinc-"],
   a[class*="border-zinc-"][class*="px-"] {
     background-color: var(--raised);
@@ -195,7 +206,14 @@ body {
   transition: background-color 120ms;
 }
 
-/* Outlined (secondary) buttons. */
+/* Secondary buttons (written as outlined ones): a fill, no outline. */
+:is(button, a, label).rounded-md {
+  border-radius: var(--press);
+}
+:is(button, label)[class*="border-zinc-"]:not(.border-dashed),
+a[class*="border-zinc-"][class*="px-"]:not(.border-dashed) {
+  border-color: transparent;
+}
 button[class*="border-zinc-"]:not(:disabled):hover,
 a[class*="border-zinc-"]:hover {
   background-color: var(--tint);
@@ -207,7 +225,7 @@ a[class*="border-zinc-"][class*="px-"] {
 
 /* ---------- inputs ---------- */
 
-:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select)[class*="border"] {
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea)[class*="border"] {
   border-color: var(--control);
   background-color: var(--well);
   box-shadow: none;
@@ -225,6 +243,96 @@ progress {
   accent-color: var(--accent);
 }
 
+/* ---------- drop-downs ----------
+   A pill like the other buttons, and its list in the app's own style. Browsers without
+   base-select (Firefox) show their own list from the same pill. */
+
+select:not([multiple], [size]) {
+  border-color: transparent;
+  border-radius: var(--press);
+  background-color: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+select:not([multiple], [size], :disabled):hover {
+  background-color: var(--tint);
+}
+/* A status shows in its fill. */
+select[data-tone="sent"] {
+  background-color: var(--color-blue-200);
+}
+select[data-tone="good"] {
+  background-color: var(--color-emerald-200);
+  color: var(--color-emerald-900);
+}
+select[data-tone="wait"] {
+  background-color: var(--color-amber-200);
+  color: var(--color-amber-900);
+}
+@supports (appearance: base-select) {
+  select:not([multiple], [size]),
+  select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple], [size]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 0;
+    padding-inline: 12px 9px;
+    white-space: nowrap;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 120ms;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  select::picker(select) {
+    margin-block: 4px;
+    border: 1px solid var(--color-zinc-300);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-xl);
+    color: var(--ink);
+    padding: 5px;
+    scrollbar-width: thin;
+  }
+  select option {
+    min-height: 0;
+    border-radius: 15px;
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    cursor: pointer;
+  }
+  select option:is(:hover, :focus-visible) {
+    background: var(--tint);
+  }
+  select option:checked {
+    background: var(--band-line);
+    font-weight: 600;
+  }
+  select option:disabled {
+    color: var(--color-zinc-400);
+    cursor: default;
+  }
+  /* The chosen one is filled, so it needs no tick; that keeps every name on one line. */
+  select option::checkmark {
+    display: none;
+  }
+}
+
 /* ---------- panels ---------- */
 
 .glass-panel {
@@ -232,49 +340,69 @@ progress {
   background: var(--panel);
 }
 
-/* A container on a panel: filters, forms, cards, results. */
+/* A tile: filters, forms, cards, results. The clear edge only keeps its size. */
 .ui-box {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  border-radius: var(--tile);
   background: var(--box);
 }
-/* The bordered blocks inside every tool are containers as well. Dashed drop zones are sunken,
-   and so are the segmented switches (they have a role). */
+/* The tool page has no panel of its own: its tiles sit on the page. Wide content is cut at its edge,
+   with room for focus outlines. */
+.tool-panel {
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
+/* The bordered blocks inside every tool are tiles as well, and a step lighter inside another one.
+   Dashed drop zones are sunken, and so are the segmented switches (they have a role). */
 .tool-panel :is(div, section, form, article, li, ul, details).border:is([class*="border-zinc-"], [class*="border-red-"], [class*="border-violet-"]):not([class*="bg-zinc-"], [class*="bg-blue-"], [class*="bg-red-"], [role]) {
+  border-radius: var(--radius-lg);
   background-color: var(--box);
+}
+.tool-panel :is(div, section, form, article, li, ul, details).border[class*="border-zinc-"]:not(.border-dashed, [style*="background"]) {
+  border-color: transparent;
+}
+.tool-panel :is(.ui-box, div.border[class*="border-zinc-"], section.border[class*="border-zinc-"], form.border[class*="border-zinc-"]) :is(div, section, form, article, li, ul, details).border[class*="border-zinc-"]:not([class*="bg-zinc-"], [class*="bg-blue-"], [class*="bg-red-"], [role], .border-dashed) {
+  background-color: var(--nest);
 }
 .tool-panel .border-dashed:is(div, label),
 .tool-panel .border[class*="border-zinc-"]:is([role="tablist"], [role="radiogroup"]) {
   background-color: var(--well);
 }
-
-/* The band across the top of a tool page, edge to edge (it undoes the panel's padding). */
-.tool-header {
-  margin: -1rem -1rem 1.5rem;
-  border-bottom: 1px solid var(--band-line);
-  background: var(--band);
-  padding: 1.1rem 1rem 1.2rem;
+.tool-panel .border-dashed:is(div, label) {
+  border-radius: var(--tile);
 }
-@media (min-width: 640px) {
-  .tool-header {
-    margin: -2rem -2rem 2rem;
-    padding: 1.4rem 2rem 1.5rem;
-  }
+
+/* The top of a tool page: its name, and what goes beside it. */
+.tool-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 1.5rem;
+  padding: 4px 0 0 12px;
+}
+.tool-header h1 {
+  font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 /* The tool navigation: side rails, or the bar above the page. */
 .ui-rail {
-  border: 1px solid var(--band-line);
-  border-radius: var(--radius-lg);
-  background: var(--band);
+  border-radius: var(--radius-3xl);
+  background: var(--rail);
+}
+.ui-rail a {
+  border-radius: 21px;
 }
 .ui-rail a:hover {
-  background: var(--tint);
+  background: var(--raised);
 }
 .ui-rail a[aria-current="page"] {
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ---------- shared pieces ---------- */
@@ -303,31 +431,157 @@ progress {
 
 /* A choice button; the chosen one is filled. */
 .ui-chip {
-  border: 1px solid var(--color-zinc-300);
-  border-radius: var(--radius-md);
+  border-radius: var(--press);
   background: var(--raised);
   color: var(--ink);
-  padding: 0.25rem 0.75rem;
+  padding: 0.375rem 0.95rem;
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25rem;
-  transition: background-color 120ms;
+  transition:
+    background-color 120ms,
+    border-radius 160ms;
 }
 .ui-chip:hover {
   background: var(--tint);
 }
 .ui-chip-on,
 .ui-chip-on:hover {
-  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
+}
+/* Choices joined into one: small corners where they touch, and the chosen one a full pill. */
+.ui-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.ui-group > :is(button, a) {
+  border-radius: var(--joint);
+}
+.ui-group > :is(button, a):first-child {
+  border-start-start-radius: var(--press);
+  border-end-start-radius: var(--press);
+}
+.ui-group > :is(button, a):last-child {
+  border-start-end-radius: var(--press);
+  border-end-end-radius: var(--press);
+}
+.ui-group > .ui-chip-on {
+  border-radius: var(--press);
+}
+/* Filters and other small choices: the accent is kept for the page's own. */
+.ui-quiet > .ui-chip {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.ui-quiet > .ui-chip-on,
+.ui-quiet > .ui-chip-on:hover {
+  background: var(--band-line);
+  color: var(--color-zinc-950);
+}
+/* The page's own choices and actions, beside its name. */
+.ui-large {
+  --press: 24px;
+}
+.ui-large > :is(button, a) {
+  min-height: 46px;
+  padding: 0.5rem 1.2rem;
+  font-size: 0.9375rem;
+}
+@media (max-width: 639px) {
+  .ui-large > :is(button, a) {
+    min-height: 44px;
+    padding-inline: 0.8rem;
+    font-size: 0.875rem;
+  }
+}
+/* The page's main action: light, so it isn't taken for the chosen view. */
+.ui-act {
+  border-radius: var(--press);
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+  transition: background-color 120ms;
+}
+.ui-act:hover {
+  background: #fff;
+}
+/* A round button with an icon. */
+.ui-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  transition: background-color 120ms;
+}
+.ui-round:not(:disabled):hover {
+  background: var(--band-line);
+}
+.ui-round:disabled {
+  opacity: 0.45;
+}
+.ui-round-on,
+.ui-round-on:not(:disabled):hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Rows joined into one tile, each its own piece. */
+.ui-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ui-rows > * {
+  border-radius: var(--joint);
+  background: var(--box);
+}
+.ui-rows > :first-child {
+  border-start-start-radius: var(--tile);
+  border-start-end-radius: var(--tile);
+}
+.ui-rows > :last-child {
+  border-end-start-radius: var(--tile);
+  border-end-end-radius: var(--tile);
+}
+/* The one being worked on. */
+.ui-rows > [aria-current] {
+  --raised: var(--band-line);
+  --tint: #77714f;
+  background: #4b4833;
+}
+
+/* A job's effort units, in a shape that says what it is: websites are square, revisions round. */
+.ui-unit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 48px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ui-unit[data-kind="wd"] {
+  border-radius: 14px;
+  background: #5f4f14;
+  color: #f6edc4;
+}
+.ui-unit[data-kind="rr"] {
+  border-radius: 27px;
+  background: #33416b;
+  color: #dfe7ff;
 }
 
 /* The current choice, explained, above the results it leads to. */
 .ui-callout {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--tile);
   background: var(--box);
   padding: 1rem;
   margin-top: 0.5rem;
@@ -335,7 +589,7 @@ progress {
 
 /* A design in a grid: its preview with its buttons under it. */
 .ui-tile {
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--box);
   transition: border-color 120ms;
@@ -370,6 +624,25 @@ dialog::backdrop {
   backdrop-filter: none !important;
 }
 
+/* The × that empties a search field: shown for as long as there's something in it, not only while it's in use. */
+.ui-clear {
+  text-overflow: ellipsis;
+}
+.ui-clear::-webkit-search-cancel-button {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  background: var(--soft);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ui-clear:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
+}
+
 /* A window's title bar (popups, the note window, the highlights checklist). */
 .ui-titlebar {
   display: flex;
@@ -377,10 +650,9 @@ dialog::backdrop {
   gap: 8px;
   background: var(--band);
   color: var(--ink);
-  border-bottom: 1px solid var(--band-line);
 }
 .ui-titlebar :is(h2, .ui-title) {
-  font-weight: 600;
+  font-weight: 700;
 }
 /* Icon buttons on a title bar (close, minimize…). */
 .ui-bar-button {
@@ -417,26 +689,134 @@ dialog::backdrop {
 .ui-menu [role="menuitem"]:hover {
   background: var(--tint);
 }
-/* Segmented tabs. */
-.ui-tabs {
-  display: flex;
-  gap: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--well);
-  padding: 2px;
-}
-.ui-tabs > button {
-  padding: 2px 10px;
+/* Names to pick from under a field (components/suggest-input.tsx). */
+.ui-suggest {
+  max-height: min(17rem, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  color: var(--ink);
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--soft);
 }
-.ui-tabs > button:hover {
+.ui-suggest > [role="option"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+.ui-suggest > [role="option"]:hover {
+  background: var(--tint);
+}
+.ui-suggest > [aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+/* Under its field (or over it), on the other side when there's no room. */
+@supports (position-area: block-end) {
+  .ui-suggest {
+    inset: auto;
+    margin: 4px 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-visibility: anchors-visible;
+    min-width: max(anchor-size(width), 11rem);
+    max-width: min(28rem, 94vw);
+  }
+  .ui-suggest-above {
+    position-area: block-start span-inline-end;
+  }
+}
+@supports not (position-area: block-end) {
+  .ui-suggest {
+    inset: auto 0 0 0;
+    width: auto;
+    margin: 0;
+  }
+}
+/* Links joined side by side (a tracker job's). */
+.ui-links {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+.ui-links > * {
+  border-radius: 5px;
+  background: var(--raised);
+  padding: 5px 8px;
+  white-space: nowrap;
+  transition: background-color 120ms;
+}
+.ui-links > *:first-child {
+  border-start-start-radius: 13px;
+  border-end-start-radius: 13px;
+}
+.ui-links > *:last-child {
+  border-start-end-radius: 13px;
+  border-end-end-radius: 13px;
+}
+.ui-links > *:hover {
+  background: var(--tint);
+}
+/* Above a week's rows: its dates, then its totals at the end of the line. */
+.ui-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 0 14px 10px 12px;
+  font-size: 0.8125rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.ui-week h2,
+.ui-heading {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--ink);
 }
+.ui-week b {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+/* Segmented tabs, joined like .ui-group. */
+.ui-tabs {
+  display: flex;
+  gap: 3px;
+}
+.ui-tabs > button {
+  border-radius: var(--joint);
+  background: var(--raised);
+  padding: 5px 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.ui-tabs > button:first-child {
+  border-start-start-radius: var(--press);
+  border-end-start-radius: var(--press);
+}
+.ui-tabs > button:last-child {
+  border-start-end-radius: var(--press);
+  border-end-end-radius: var(--press);
+}
+.ui-tabs > button:hover {
+  background: var(--tint);
+}
 .ui-tabs > button[aria-selected="true"] {
+  border-radius: var(--press);
   background: var(--accent);
   color: var(--on-accent);
+  font-weight: 700;
 }
 
 table thead th {
@@ -444,7 +824,7 @@ table thead th {
   color: var(--soft);
   font-weight: 500;
 }
-table tbody tr {
+table tbody tr:not(:last-child) {
   border-bottom: 1px solid var(--line);
 }
 
@@ -467,8 +847,8 @@ table tbody tr {
    Quiet until used: no boxes around everything, so the text is what stands out. */
 
 .note-field {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
   background: var(--box);
   overflow: hidden;
   transition:
@@ -476,7 +856,7 @@ table tbody tr {
     background-color 120ms;
 }
 .note-field:hover {
-  border-color: var(--color-zinc-400);
+  border-color: var(--line);
 }
 .note-field:focus-within {
   border-color: var(--accent);
@@ -488,10 +868,10 @@ table tbody tr {
 .note-input {
   min-width: 0;
   flex: 1;
-  border: 0;
-  border-bottom: 1px solid var(--color-zinc-300);
-  background: transparent;
-  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--box);
+  padding: 5px 11px;
   font-size: 0.875rem;
 }
 .note-input::placeholder {
@@ -499,9 +879,8 @@ table tbody tr {
 }
 .note-select {
   max-width: 11rem;
-  border: 1px solid var(--color-zinc-300);
-  background: var(--panel);
-  padding: 3px 6px;
+  border: 0;
+  padding-block: 5px;
   font-size: 0.75rem;
 }
 /* The title in the window's title bar. */
@@ -519,16 +898,40 @@ table tbody tr {
 }
 /* "+ Link": an empty optional field. */
 .note-add {
-  border: 1px dashed var(--color-zinc-300);
-  border-radius: var(--radius-md);
-  padding: 2px 8px;
+  border-radius: var(--press);
+  background: var(--box);
+  padding: 5px 12px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-zinc-500);
+  color: var(--color-zinc-600);
 }
 .note-add:hover {
-  border-color: var(--accent);
   background: var(--tint);
+  color: var(--ink);
+}
+/* Holds the place of a screenshot's text while it's being read. */
+.note-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 1px 4px 1px 8px;
+  background: var(--tint);
+  font-size: 0.75rem;
+  color: var(--ink);
+  user-select: none;
+}
+/* The empty field's hint would show through behind it. */
+.tiptap-content p:has(> .note-reading)::before {
+  content: none !important;
+}
+.note-reading button {
+  padding: 0 4px;
+  color: var(--color-zinc-500);
+}
+.note-reading button:hover {
   color: var(--ink);
 }
 .note-section > summary {
@@ -549,12 +952,6 @@ table tbody tr {
 }
 .note-section[open] > summary::before {
   content: "▾" / "";
-}
-/* A rule after the heading, to the edge of the window. */
-.note-section > summary::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--color-zinc-200);
 }
 
 /* ---------- rearranging folders ---------- */
@@ -641,6 +1038,19 @@ table tbody tr {
   list-style: decimal;
   padding-left: 1.5em;
 }
+/* Rules are cited by letter, "3(b)": lettered and roman lists keep theirs. */
+.tiptap-content ol[type="a"] {
+  list-style-type: lower-alpha;
+}
+.tiptap-content ol[type="i"] {
+  list-style-type: lower-roman;
+}
+.tiptap-content ol[type="a"][data-capital] {
+  list-style-type: upper-alpha;
+}
+.tiptap-content ol[type="i"][data-capital] {
+  list-style-type: upper-roman;
+}
 .tiptap-content li > p {
   margin: 0;
 }
@@ -673,6 +1083,19 @@ table tbody tr {
 .tiptap-content mark *::selection {
   background: #3b3413;
   color: #fff;
+}
+/* The highlight clicked in the checklist: its color stays, with a light line above and below the
+   text (sides would cut it up where part of it is bold) and a band across its lines (.hl-spot, .hl-spot-line, see notes/lib/highlight.ts). */
+.tiptap-content .hl-spot-line {
+  background: var(--tint);
+  box-shadow: -8px 0 0 var(--tint), 8px 0 0 var(--tint), -12px 0 0 var(--accent);
+}
+/* Clear of the bullet or number. */
+.tiptap-content li > .hl-spot-line {
+  box-shadow: -3px 0 0 var(--tint), 8px 0 0 var(--tint), -6px 0 0 var(--accent);
+}
+.tiptap-content mark:has(.hl-spot) {
+  box-shadow: 0 -2px 0 #fff, 0 2px 0 #fff;
 }
 /* Linked words stand out: the accent, underlined, with a light tint. */
 .tiptap-content a {

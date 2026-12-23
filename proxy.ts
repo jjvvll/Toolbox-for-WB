@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE, authConfig, verifyToken } from "@/lib/auth";
+import { isSignedOut } from "@/lib/auth-store";
 
 const PUBLIC_PATHS = new Set(["/login", "/api/login"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const config = authConfig();
-  const authed =
-    !!config && (await verifyToken(request.cookies.get(AUTH_COOKIE)?.value, config.secret));
+  const session = config && (await verifyToken(request.cookies.get(AUTH_COOKIE)?.value, config));
+  const authed = !!session && !(await isSignedOut(session));
 
   if (PUBLIC_PATHS.has(pathname)) {
     // Already signed in: skip the login page.

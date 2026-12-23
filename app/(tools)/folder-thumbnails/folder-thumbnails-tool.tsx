@@ -323,7 +323,6 @@ export default function FolderThumbnailsTool() {
   return (
     <div className="mt-6 flex flex-col gap-5">
       <p className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-        <span aria-hidden>🔒</span>
         Everything runs in your browser. Your videos and PDFs are read locally and never leave this device.
       </p>
 
@@ -333,7 +332,7 @@ export default function FolderThumbnailsTool() {
           onClick={openFolder}
           className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
-          📁 Open folder
+          Open folder
         </button>
         <input
           ref={(el) => {
@@ -394,7 +393,7 @@ export default function FolderThumbnailsTool() {
       {folderName && (
         <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <span className="font-medium">📁 {folderName}</span>
+            <span className="font-medium">{folderName}</span>
             <span className="text-zinc-500">
               {scanning ? `Scanning… ${items.length} found` : `${items.length} file${items.length === 1 ? "" : "s"}`}
               {items.length > 0 && ` · ${finished} of ${items.length} processed`}
@@ -403,7 +402,7 @@ export default function FolderThumbnailsTool() {
             <div className="ml-auto flex flex-wrap gap-2">
               {stale && !processing && (
                 <button type="button" onClick={() => regenerate()} className={secondaryButton}>
-                  ↻ Apply new settings
+                  Apply new settings
                 </button>
               )}
               <button type="button" onClick={downloadZip} disabled={!done.length || !!busy} className={secondaryButton}>
@@ -411,7 +410,7 @@ export default function FolderThumbnailsTool() {
               </button>
               {canSaveToFolder && (
                 <button type="button" onClick={saveIntoFolder} disabled={!!busy || processing} className={secondaryButton}>
-                  💾 Save thumbnails into the folder
+                  Save thumbnails into the folder
                 </button>
               )}
             </div>
@@ -530,9 +529,6 @@ function Card({
           />
         ) : item.status === "error" ? (
           <div className="flex flex-col items-center gap-2 px-4 text-center">
-            <span className="text-2xl" aria-hidden>
-              {item.kind === "video" ? "🎞️" : "📄"}
-            </span>
             <p className="text-xs text-red-600 dark:text-red-400">{item.error}</p>
             {item.file && (
               <button type="button" onClick={onRetry} className="text-xs text-blue-600 hover:underline dark:text-blue-400">

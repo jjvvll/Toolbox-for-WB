@@ -18,11 +18,8 @@ async function handle(type: string, payload: Record<string, unknown> = {}) {
     const { parseSavedRoot, savedRootColorNames } = await import("@/app/(tools)/color-palette/lib/saved-root");
     const { siteTemplateOf } = await import("@/app/(tools)/sections/lib/template");
     const client = getActiveClient();
-    let note: unknown = null;
-    if (client) {
-      const { db } = await import("@/app/(tools)/notes/lib/db");
-      note = (await db.notes.get(client)) ?? null;
-    }
+    const { db } = await import("@/app/(tools)/notes/lib/db");
+    const note = client ? ((await db.notes.get(client)) ?? null) : null;
     const read = (kind: "timer" | "palette") => {
       try {
         return localStorage.getItem(dataKey(kind));
@@ -36,11 +33,22 @@ async function handle(type: string, payload: Record<string, unknown> = {}) {
     } catch {
       // unreadable timer: shown as none
     }
+    // With no client open, the BD and page copy of the tracker job being timed (a revision whose client has no note).
+    const { bdView, websiteOf } = await import("@/app/(tools)/tracker/lib/bd");
+    const { copyId, copyOf, pageCopyView } = await import("@/app/(tools)/tracker/lib/page-copy");
+    const taskId = client ? undefined : (timer as { task?: { id?: string } } | null)?.task?.id;
+    const task = taskId ? await db.tracker.get(taskId) : undefined;
+    const website = note || task ? websiteOf(await db.tracker.where("kind").equals("wd").toArray(), note, note?.title ?? task?.name) : null;
+    const bd = bdView(website, note);
+    const [seo, verbiage] = website ? await db.client_state.bulkGet([copyId(website.id, "seo"), copyId(website.id, "verbiage")]) : [];
+    const pages = pageCopyView(website, note, { seo: copyOf(seo), verbiage: copyOf(verbiage) });
     const paletteRaw = read("palette");
     const root = parseSavedRoot(paletteRaw);
     return {
       client,
       note,
+      bd,
+      pages,
       timer,
       now: Date.now(),
       colors: savedRootColorNames(paletteRaw),
@@ -61,6 +69,13 @@ async function handle(type: string, payload: Record<string, unknown> = {}) {
     const { setActiveClient } = await import("@/lib/active-client");
     setActiveClient(typeof payload.client === "string" && payload.client ? payload.client : null);
     return { ok: true };
+  }
+
+  if (type === "addToNote") {
+    // Text picked on a website, for a field of the note (chosen in the extension).
+    const { addToNote } = await import("@/app/(tools)/notes/lib/add-to-note");
+    const text = (key: string) => (typeof payload[key] === "string" ? payload[key] : "");
+    return { added: await addToNote(text("client"), text("target"), text("html"), text("link")) };
   }
 
   throw new Error(`Unknown request: ${type}`);

@@ -2,24 +2,40 @@
 
 import { askText } from "@/components/ask-dialog";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { EditorRegistry } from "./editor-registry";
 import { HIGHLIGHTS, toggleHighlight } from "./lib/highlight";
+import { addPickedScreenshots } from "./lib/screenshot-paste";
 
 /** Sets, changes or removes the link at the cursor. */
 async function editLink(editor: Editor) {
   const current = editor.getAttributes("link").href as string | undefined;
-  const url = await askText({ title: current ? "Edit link" : "Add link", label: "Leave it empty to remove the link.", defaultValue: current ?? "https://", confirmLabel: "Save" });
-  if (url === null) return;
+  const typed = await askText({ title: current ? "Edit link" : "Add link", label: "Leave it empty to remove the link.", defaultValue: current ?? "https://", confirmLabel: "Save" });
+  if (typed === null) return;
+  // "example.com" would otherwise be a page of this app.
+  const url = typed.trim() && !/^[a-z][a-z0-9+.-]*:/i.test(typed.trim()) ? `https://${typed.trim()}` : typed.trim();
   const chain = editor.chain().focus().extendMarkRange("link");
-  if (!url.trim() || url.trim() === "https://") chain.unsetLink().run();
-  else chain.setLink({ href: url.trim() }).run();
+  if (!url || url === "https://") chain.unsetLink().run();
+  else chain.setLink({ href: url }).run();
 }
+
+const linkIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7L12 17.7" />
+  </svg>
+);
 
 const bulletIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="h-4 w-4" aria-hidden>
     <path d="M9 6h12M9 12h12M9 18h12" />
     <path d="M3 6h2M3 12h2M3 18h2" strokeWidth={4} />
+  </svg>
+);
+
+const screenshotIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4" aria-hidden>
+    <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" />
+    <path d="M8 9V8h8v1M12 8v8M10.5 16h3" />
   </svg>
 );
 
@@ -30,9 +46,11 @@ type Button = { label: React.ReactNode; title: string; active?: boolean; disable
 
 /**
  * Highlighter and text formatting for one editor; greyed out without one. Headings, quotes and
- * code are behind "Aa".
+ * code are behind "Aa". `firstField` is where a screenshot's text goes when no field is active.
+ * `simple` leaves out the highlighter, screenshots and "Aa".
  */
-export function FormatBar({ editor, hint }: { editor: Editor | null; hint?: string }) {
+export function FormatBar({ editor, hint, firstField, simple = false }: { editor: Editor | null; hint?: string; firstField?: () => Editor | null; simple?: boolean }) {
+  const picker = useRef<HTMLInputElement>(null);
   const [more, setMore] = useState(moreOpen);
   const state = useEditorState({
     editor,
@@ -81,7 +99,7 @@ export function FormatBar({ editor, hint }: { editor: Editor | null; hint?: stri
     { label: "S", title: "Strikethrough", active: state?.strike, run: (e) => e.chain().focus().toggleStrike().run(), className: "line-through" },
     { label: bulletIcon, title: "Bullet list", active: state?.bullet, run: (e) => e.chain().focus().toggleBulletList().run() },
     { label: "1.", title: "Numbered list", active: state?.ordered, run: (e) => e.chain().focus().toggleOrderedList().run() },
-    { label: "🔗", title: "Link (or select text and paste a URL)", active: state?.link, run: editLink },
+    { label: linkIcon, title: "Link (or select text and paste a URL)", active: state?.link, run: editLink },
   ];
   const extra: Button[] = [
     { label: "H1", title: "Heading 1", active: state?.h1, run: (e) => e.chain().focus().toggleHeading({ level: 1 }).run() },
@@ -99,36 +117,68 @@ export function FormatBar({ editor, hint }: { editor: Editor | null; hint?: stri
   return (
     <div role="toolbar" aria-label="Formatting" className="flex min-h-9 flex-wrap items-center gap-x-0.5 gap-y-1 px-2 py-1">
       {/* Highlighter: select words, pick a color. The active color is ringed; ✕ removes it. */}
-      <span className="flex items-center gap-1" role="group" aria-label="Highlight">
-        {HIGHLIGHTS.map((h) => (
-          <button
-            key={h.color}
-            type="button"
-            title={`Highlight ${h.name.toLowerCase()} (select words first)`}
-            aria-label={`Highlight ${h.name.toLowerCase()}`}
-            aria-pressed={state?.highlight === h.color}
-            disabled={!editor}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => editor && toggleHighlight(editor, h.color)}
-            className={`h-5 w-5 disabled:opacity-40 ${state?.highlight === h.color ? "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--panel)]" : "ring-1 ring-black/20"}`}
-            style={{ background: h.color }}
-          />
-        ))}
-        {render({ label: "✕", title: "Remove highlight", disabled: !state?.highlight, run: (e) => e.chain().focus().unsetHighlight().run(), className: "text-xs" })}
-      </span>
-      <Divider />
+      {!simple && (
+        <>
+          <span className="flex items-center gap-1" role="group" aria-label="Highlight">
+            {HIGHLIGHTS.map((h) => (
+              <button
+                key={h.color}
+                type="button"
+                title={`Highlight ${h.name.toLowerCase()} (select words first)`}
+                aria-label={`Highlight ${h.name.toLowerCase()}`}
+                aria-pressed={state?.highlight === h.color}
+                disabled={!editor}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editor && toggleHighlight(editor, h.color)}
+                className={`h-5 w-5 disabled:opacity-40 ${state?.highlight === h.color ? "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--panel)]" : "ring-1 ring-black/20"}`}
+                style={{ background: h.color }}
+              />
+            ))}
+            {render({ label: "✕", title: "Remove highlight", disabled: !state?.highlight, run: (e) => e.chain().focus().unsetHighlight().run(), className: "text-xs" })}
+          </span>
+          <Divider />
+        </>
+      )}
       {basic.map(render)}
-      <button
-        type="button"
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setMore((moreOpen = !more))}
-        aria-expanded={more}
-        title="Headings, quote and code"
-        className={`flex h-7 items-center px-1.5 text-sm font-bold ${more ? "bg-zinc-200" : "text-zinc-600 hover:bg-zinc-200"}`}
-      >
-        Aa {more ? "‹" : "›"}
-      </button>
-      {more && extra.map(render)}
+      {!simple && (
+        <>
+          <button
+            type="button"
+            title="Text from a screenshot (or paste one with Ctrl+V)"
+            aria-label="Text from a screenshot"
+            disabled={!editor && !firstField}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => picker.current?.click()}
+            className="flex h-7 min-w-7 items-center justify-center px-1.5 text-zinc-600 transition-colors enabled:hover:bg-zinc-200 disabled:opacity-30"
+          >
+            {screenshotIcon}
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = ""; // so the same file can be picked again
+              const target = editor ?? firstField?.();
+              if (target && files.length) addPickedScreenshots(target, files, !!editor);
+            }}
+          />
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setMore((moreOpen = !more))}
+            aria-expanded={more}
+            title="Headings, quote and code"
+            className={`flex h-7 items-center px-1.5 text-sm font-bold ${more ? "bg-zinc-200" : "text-zinc-600 hover:bg-zinc-200"}`}
+          >
+            Aa {more ? "‹" : "›"}
+          </button>
+          {more && extra.map(render)}
+        </>
+      )}
       <Divider />
       {history.map(render)}
       {!editor && hint && <span className="ml-auto pl-2 text-xs text-zinc-500 max-sm:hidden">{hint}</span>}
@@ -144,7 +194,7 @@ export function LinkStrip({ editor, className = "" }: { editor: Editor | null; c
   if (!editor || !link) return null;
   return (
     <div className={`flex items-center gap-2 px-3 py-1.5 text-xs ${className}`}>
-      <span aria-hidden>🔗</span>
+      {linkIcon}
       <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 flex-1 truncate text-blue-600 hover:underline" title={link}>
         {link}
       </a>

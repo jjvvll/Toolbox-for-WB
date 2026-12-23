@@ -1,5 +1,7 @@
 // New theme ideas, kept apart from the Theme Sets tool: a heading and a profile for each, for every template,
-// written to the LP folder's "Concepts" folder. import-lp.mjs does not read it.
+// written to the LP folder's "Concepts" folder. The "Photobook & more" layouts come from photo-layouts.mjs
+// and "Homes & listings" from home-layouts.mjs.
+// Run import-lp.mjs afterwards to bring them into the tool.
 //
 //   node scripts/make-concepts.mjs [path to the LP folder, default ../LP]
 //
@@ -8,6 +10,9 @@
 
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { H, P, brand, buttons, caps, headingStart, leftButtons, name, place, profileStart, serif, tagline } from "./concept-selectors.mjs";
+import { HOME_LAYOUTS } from "./home-layouts.mjs";
+import { PHOTO_LAYOUTS, photoGallery } from "./photo-layouts.mjs";
 
 const source = process.argv[2] ?? join(import.meta.dirname, "..", "..", "LP");
 const target = join(source, "Concepts");
@@ -17,46 +22,6 @@ const TEMPLATES = {
   Producer: { heading: ["Homepage Opening", "Producer"], profile: ["Boxed Text", "Producer"], html: ["Homepage Opening", "Boxed Text"] },
   Visionary: { heading: ["Visionary Opening"], profile: ["Full Bleed CTA"], html: ["Visionary Opening", "Full Bleed CTA"] },
 };
-
-const O = ":is(.opening-description, .opening-search__description)";
-const H = `${O} .hero-copy.hero-copy.hero-copy:not(#_)`;
-const P = ".profile.profile.profile:not(#_)";
-const brand = `${H} > p:first-child`;
-const name = `${H} > .hero-title`;
-const tagline = `${H} > p.hero-subtitle`;
-const buttons = `${H} > .buttons`;
-const serif = "font-family: var(--global-primary-font-family);";
-const caps = "text-transform: uppercase; font-size: 12px; letter-spacing: 0.3em;";
-const shadow = "text-shadow: 0 1px 14px color-mix(in srgb, var(--primary-dark-bg) 70%, transparent);";
-
-// Moves the heading to the top or bottom of the video and lets it use the full width.
-const place = (template, where) =>
-  template === "Visionary"
-    ? `.opening-search__content { display: flex !important; flex-direction: column; justify-content: ${where} !important; }
-.opening-search__text-slider { width: 100%; }`
-    : `.opening-with-search .center-block { justify-content: ${where} !important; }
-.opening-with-search .lp-title-group { width: 100%; max-width: 100% !important; margin-bottom: 0; }`;
-
-// Shared by every heading: full width, no template lines beside the brokerage.
-const headingStart = `
-${H} { box-sizing: border-box; width: 100%; max-width: 1130px; margin: 0 auto; padding: 0 30px; }
-${brand} { margin: 0; padding: 0; }
-${brand} .hero-pretitle { display: block; margin: 0; ${caps} ${shadow} }
-${brand} .hero-pretitle::before, ${brand} .hero-pretitle::after { display: none; }
-${name} { margin: 0; text-wrap: balance; ${shadow} }
-${tagline} { margin: 0; ${serif} font-style: italic; font-size: 22px; line-height: 1.45; letter-spacing: 0.02em; ${shadow} }
-${buttons} { margin: 0; gap: 10px; }
-${buttons} a { margin: 0 !important; }`;
-
-const leftButtons = `
-@media (min-width: 769px) { ${buttons} { justify-content: flex-start !important; } }`;
-
-const profileStart = `
-${P} .profile__title { margin: 0; text-wrap: balance; }
-${P} p.profile__pretitle { margin: 0; }
-${P} p.profile__bio { margin: 0; max-width: 56ch; line-height: 1.9; }
-${P} p.profile__actions { margin: 0; }
-${P} .profile__image { object-position: 50% 15%; }`;
 
 const CONCEPTS = {
   waterline: {
@@ -261,7 +226,7 @@ function skeleton(part, folder) {
 }
 
 let written = 0;
-for (const [slug, concept] of Object.entries(CONCEPTS)) {
+for (const [slug, concept] of Object.entries({ ...CONCEPTS, ...PHOTO_LAYOUTS, ...HOME_LAYOUTS })) {
   for (const [template, spec] of Object.entries(TEMPLATES)) {
     const dir = join(target, concept.title, template);
     mkdirSync(dir, { recursive: true });
@@ -272,10 +237,10 @@ for (const [slug, concept] of Object.entries(CONCEPTS)) {
       writeFileSync(join(dir, `${part}.css`), `${header}\n\n${base}\n\n${buttonRules}\n\n/* ===== Look: ${concept.title} ===== */\n${look.trim()}\n`);
       written++;
     }
-    const note = `/* ${template} GSM - New layouts - ${concept.title}
+    const note = `/* ${template} GSM - ${PHOTO_LAYOUTS[slug] ? "Photobook & more" : HOME_LAYOUTS[slug] ? "Homes & listings" : "New layouts"} - ${concept.title}
    ${concept.summary}
    Colors: root variables only. Square corners. */`;
-    writeFileSync(join(dir, "gallery.css"), `${note}\n\n${gallery(GALLERIES[slug], template)}\n`);
+    writeFileSync(join(dir, "gallery.css"), `${note}\n\n${concept.gallery ? photoGallery(concept, template) : gallery(GALLERIES[slug], template)}\n`);
     written++;
     copyFileSync(join(source, "HTML Fragments", spec.html[0], "hero.html"), join(dir, "hero.html"));
     copyFileSync(join(source, "HTML Fragments", spec.html[1], "profile.html"), join(dir, "profile.html"));

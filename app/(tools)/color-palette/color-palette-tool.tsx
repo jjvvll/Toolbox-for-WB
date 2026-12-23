@@ -417,7 +417,7 @@ export default function ColorPaletteTool() {
             <div className="ml-auto flex flex-wrap gap-2">
               <button type="button" className={button}
                 disabled={!used.length} onClick={() => { autoVariant.current += 1; setValues(autoRoot(used, mode, autoVariant.current)); setCustomized(false); }}>
-                ↻ Auto-assign
+                Auto-assign
               </button>
               {palette.length > 0 && <CopyButton text={hexes.join(", ")} label="Copy" className="py-1.5 text-sm" />}
               {palette.length > 0 && (
@@ -511,10 +511,10 @@ export default function ColorPaletteTool() {
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">Template</h2>
-          <div role="tablist" aria-label="Template" className="inline-flex rounded-md border border-zinc-300 p-0.5 text-xs dark:border-zinc-700">
+          <div role="tablist" aria-label="Template" className="ui-group">
             {TEMPLATES.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={template === t.id} onClick={() => setTemplate(t.id)}
-                className={`rounded px-2.5 py-1 font-medium ${template === t.id ? "bg-blue-600 text-white" : "text-zinc-600 dark:text-zinc-400"}`}>
+                className={`ui-chip ${template === t.id ? "ui-chip-on" : ""}`}>
                 {t.label}
               </button>
             ))}
@@ -555,10 +555,10 @@ function FontPicker({ value, onChange }: { value: FontChoice; onChange: (c: Font
     <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">Fonts <span className="font-normal text-zinc-500">(preview only, not exported)</span></h2>
-        <div role="tablist" aria-label="Font style" className="inline-flex rounded-md border border-zinc-300 p-0.5 text-xs dark:border-zinc-700">
+        <div role="tablist" aria-label="Font style" className="ui-group ui-quiet">
           {FONT_CATEGORIES.map((c) => (
             <button key={c} type="button" role="tab" aria-selected={category === c} onClick={() => setCategory(c)}
-              className={`rounded px-2.5 py-1 font-medium ${category === c ? "bg-blue-600 text-white" : "text-zinc-600 dark:text-zinc-400"}`}>
+              className={`ui-chip ${category === c ? "ui-chip-on" : ""}`}>
               {FONT_CATEGORY_LABELS[c].label}
             </button>
           ))}

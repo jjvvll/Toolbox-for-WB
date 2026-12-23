@@ -23,10 +23,7 @@ const button =
   "rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900";
 const select =
   "rounded-md border border-zinc-300 bg-background px-2 py-1 text-sm text-foreground disabled:opacity-60 dark:border-zinc-700";
-const segment = (on: boolean) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium ${
-    on ? "bg-blue-600 text-white" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
-  }`;
+const segment = (on: boolean) => `ui-chip ${on ? "ui-chip-on" : ""}`;
 
 /** Hatching for the parts of the editor outside the photo. */
 const hatch: React.CSSProperties = {
@@ -463,7 +460,7 @@ export default function HeadshotTool() {
 
             <div className={label}>
               Shape
-              <div role="radiogroup" aria-label="Shape" className="inline-flex self-start rounded-lg border border-zinc-300 p-0.5 dark:border-zinc-700">
+              <div role="radiogroup" aria-label="Shape" className="ui-group self-start">
                 {(["square", "circle"] as const).map((s) => (
                   <button
                     key={s}
@@ -558,7 +555,7 @@ export default function HeadshotTool() {
                 ⬇ Download headshot
               </button>
               <button type="button" onClick={() => setCrop(framing.auto())} className={button} disabled={detecting}>
-                ↻ Auto-frame
+                Auto-frame
               </button>
             </div>
           </aside>

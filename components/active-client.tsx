@@ -95,24 +95,25 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
       ) : (
         <GlobalSyncBadge />
       )}
-      <div className="flex max-w-[min(20rem,calc(100vw-2rem))] items-stretch overflow-hidden rounded-md border border-[var(--band-line)] bg-[var(--band)] text-[var(--ink)] shadow-lg [&_button]:rounded-none">
+      {/* As wide as the tools above it on wide screens, with the buttons under the name. */}
+      <div className="flex max-w-[min(20rem,calc(100vw-2rem))] items-center gap-1 rounded-3xl bg-[var(--rail)] p-1.5 text-[var(--ink)] shadow-lg min-[1520px]:w-[clamp(10.5rem,calc((100vw-72rem)/2-2.5rem),15rem)] min-[1520px]:flex-wrap min-[1520px]:p-2">
         <button
           type="button"
           onClick={() => setPanel((p) => (p === "clients" ? null : "clients"))}
           aria-expanded={panel === "clients"}
           aria-haspopup="dialog"
           title="The client you're working on: their palette and timer are the ones showing. Click to switch."
-          className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--tint)]"
+          className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-[var(--raised)] ${client ? "min-[1520px]:basis-full" : ""}`}
         >
-          <span className="ui-tag shrink-0">Client</span>
+          <span className="ui-tag shrink-0 min-[1520px]:sr-only">Client</span>
           {name ? (
-            <span className="truncate font-semibold text-sm">{name}</span>
+            <span className="min-w-0 flex-1 truncate font-bold text-sm">{name}</span>
           ) : (
             <span className="truncate text-sm font-bold text-[var(--soft)]">No client</span>
           )}
-          <span aria-hidden className="shrink-0 text-xs">
-            ▴
-          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0" aria-hidden>
+            <path d="m6 14.5 6-6 6 6" />
+          </svg>
         </button>
         <button
           type="button"
@@ -120,7 +121,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
           aria-expanded={panel === "colors"}
           title="Copy a color from this client's :root"
           aria-label="Root colors"
-          className={`${barButton} ${panel === "colors" ? "bg-[var(--tint)]" : ""}`}
+          className={`${barButton} ${panel === "colors" ? "ui-round-on" : ""}`}
         >
           {paletteIcon}
         </button>
@@ -130,7 +131,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
             onClick={showNote}
             title={noteShowing ? "Hide their note" : "Open their note"}
             aria-label={noteShowing ? "Hide their note" : "Open their note"}
-            className={`${barButton} ${noteShowing ? "bg-[var(--tint)]" : ""}`}
+            className={`${barButton} ${noteShowing ? "ui-round-on" : ""}`}
           >
             {noteIcon}
           </button>
@@ -141,7 +142,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
             onClick={() => (switchClient(null), setOpen(false))}
             title="Close this client: pauses their timer and closes their note"
             aria-label="Close this client"
-            className="border-l border-[var(--line)] px-2 text-base font-bold leading-none hover:bg-[var(--tint)]"
+            className={`${barButton} text-base font-bold leading-none`}
           >
             ×
           </button>
@@ -151,7 +152,7 @@ function ClientSwitcher({ client, name }: { client: string | null; name: string 
   );
 }
 
-const barButton = "flex items-center border-l border-[var(--line)] px-2 hover:bg-[var(--tint)]";
+const barButton = "ui-round h-9! w-9!";
 
 const noteIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden>
@@ -213,9 +214,9 @@ function PaletteColors({ client, name }: { client: string | null; name: string |
                 type="button"
                 onClick={() => copy(hex)}
                 title={`Copy ${hex}`}
-                className="flex w-full items-center gap-2 rounded-md border border-[var(--line)] px-2 py-1 text-left hover:bg-[var(--tint)]"
+                className="flex w-full items-center gap-2.5 bg-[var(--box)] p-1.5 text-left hover:bg-[var(--tint)]"
               >
-                <span aria-hidden className="h-6 w-6 shrink-0 border border-[var(--line)]" style={{ background: hex }} />
+                <span aria-hidden className="h-8 w-8 shrink-0 rounded-full border border-[var(--line)]" style={{ background: hex }} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-mono text-sm font-bold">{copied === hex ? "Copied!" : hex}</span>
                   <span className="block text-xs text-[var(--soft)]">{names.join(", ")}</span>
@@ -242,7 +243,7 @@ function ClientMenu({ client, onPick, onOpenNote }: { client: string | null; onP
   }, [notes, query]);
   const shown = matches.slice(0, SHOWN);
 
-  const row = "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--tint)]";
+  const row = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-[var(--tint)]";
   return (
     <div role="dialog" aria-label="Switch client" className="ui-menu flex max-h-[min(30rem,calc(100vh-9rem))] w-[min(22rem,calc(100vw-2rem))] flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-2">
@@ -259,9 +260,9 @@ function ClientMenu({ client, onPick, onOpenNote }: { client: string | null; onP
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search clients…"
         aria-label="Search clients"
-        className="mx-3 my-2 rounded-md border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-sm outline-none focus:bg-[var(--tint)]"
+        className="mx-2.5 my-2.5 rounded-md border px-3 py-1.5 text-sm outline-none"
       />
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-dashed border-[var(--line)]">
+      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-[var(--line)] p-1.5">
         {!query && (
           <li>
             <button type="button" onClick={() => onPick(null)} aria-current={!client} className={`${row} ${!client ? "bg-[var(--tint)]" : ""}`}>

@@ -36,6 +36,18 @@ function Icon({ children }: { children: ReactNode }) {
 // Add a tool here and it shows up on the dashboard.
 export const TOOLS: Tool[] = [
   {
+    name: "Tracker",
+    group: "site",
+    description: "Your websites (WD) and revision rounds (RR), with a weekly dashboard of effort units and hours.",
+    href: "/tracker",
+    icon: (
+      <Icon>
+        <path d="M4 20V4M4 20h16" />
+        <path d="M8.5 16v-4M13 16V7M17.5 16v-6" />
+      </Icon>
+    ),
+  },
+  {
     name: "PDF Cover",
     group: "media",
     description: "Render page 1 of one or more PDFs to downloadable images.",
@@ -88,9 +100,24 @@ export const TOOLS: Tool[] = [
     ),
   },
   {
+    name: "Image Converter",
+    group: "media",
+    description: "Change images to PNG, JPG or WebP, and turn the PDF pages you pick into images.",
+    href: "/image-converter",
+    icon: (
+      <Icon>
+        <rect x="3" y="3" width="11" height="11" rx="2" />
+        <path d="m3 11 3-3 5.5 5.5" />
+        <path d="M18 9h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-1" />
+        <path d="M13 17.5h4.5" />
+        <path d="m16 15.5 2 2-2 2" />
+      </Icon>
+    ),
+  },
+  {
     name: "Logo to SVG",
     group: "media",
-    description: "Trace a PNG or JPG logo into a clean SVG, single or multi-color.",
+    description: "Trace a PNG or JPG logo into a clean SVG, in its own colors or just one.",
     href: "/logo-to-svg",
     icon: (
       <Icon>
@@ -230,7 +257,7 @@ export const TOOLS: Tool[] = [
   {
     name: "Notes",
     group: "site",
-    description: "Client notes with links, ticket and opportunity notes, and a highlighter. Stays open while you use other tools.",
+    description: "Client notes with links, ticket and opportunity notes, a highlighter, and text from screenshots. Stays open while you use other tools.",
     href: "/notes",
     icon: (
       <Icon>

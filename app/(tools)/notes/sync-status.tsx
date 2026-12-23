@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { syncKey } from "./lib/db";
+import { syncKey, type SyncedTable } from "./lib/db";
 import { syncNow, useSyncState, type SyncState } from "./lib/sync";
 
 // Whether notes are saved to the database (Supabase), shown in the note window, on the
@@ -36,11 +36,11 @@ function lookFor(s: SyncState, waiting: boolean, retryIn: number): Look {
   return { tone: "warn", text: `Not saved to database yet${retryIn ? ` · retrying in ${retryIn}s` : " · retrying"}`, detail: s.message };
 }
 
-/** For the note window: is this note in the database? */
-export function NoteSyncBadge({ noteId }: { noteId: string }) {
+/** For the note window: is this note (or another table's record) in the database? */
+export function NoteSyncBadge({ noteId, table = "notes" }: { noteId: string; table?: SyncedTable }) {
   const s = useSyncState();
   const retryIn = useSecondsUntil(s.retryAt);
-  const look = lookFor(s, s.pending.has(syncKey("notes", noteId)), retryIn);
+  const look = lookFor(s, s.pending.has(syncKey(table, noteId)), retryIn);
   return (
     <span className="flex items-center gap-1.5">
       {/* Plain text while all is well; a colored badge only when something needs attention. */}
@@ -89,9 +89,10 @@ export function SyncBanner() {
   const retryIn = useSecondsUntil(s.retryAt);
   const notes = [...s.pending].filter((k) => k.startsWith("notes:")).length;
   const links = [...s.pending].filter((k) => k.startsWith("links:")).length;
-  const others = s.pending.size - notes - links;
+  const jobs = [...s.pending].filter((k) => k.startsWith("tracker:")).length;
+  const others = s.pending.size - notes - links - jobs;
   const look = lookFor(s, s.pending.size > 0 || s.pendingLog > 0, retryIn);
-  const parts = [notes && `${notes} note${notes === 1 ? "" : "s"}`, links && `${links} link${links === 1 ? "" : "s"}`, others && `${others} folder/template change${others === 1 ? "" : "s"}`, s.pendingLog && `${s.pendingLog} error log entr${s.pendingLog === 1 ? "y" : "ies"}`].filter(Boolean);
+  const parts = [notes && `${notes} note${notes === 1 ? "" : "s"}`, links && `${links} link${links === 1 ? "" : "s"}`, jobs && `${jobs} tracker entr${jobs === 1 ? "y" : "ies"}`, others && `${others} folder/template change${others === 1 ? "" : "s"}`, s.pendingLog && `${s.pendingLog} error log entr${s.pendingLog === 1 ? "y" : "ies"}`].filter(Boolean);
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-sm ring-1 ${TONE[look.tone]}`}>
       <span className="flex items-center gap-2 font-medium">

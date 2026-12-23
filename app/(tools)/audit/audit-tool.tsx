@@ -166,16 +166,14 @@ export default function AuditTool() {
 
           {/* Sections, then the open section's views. */}
           <div className="flex flex-col gap-3">
-            <div className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="ui-group">
               {SECTIONS.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => show(lastView[s.id])}
                   aria-pressed={section === s.id}
-                  className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium ${
-                    section === s.id ? "border-blue-600 text-foreground" : "border-transparent text-zinc-500 hover:text-foreground"
-                  }`}
+                  className={`ui-chip flex items-center gap-1.5 ${section === s.id ? "ui-chip-on" : ""}`}
                 >
                   {s.label}
                   {s.id === "links" && dead > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">{dead}</span>}
@@ -184,6 +182,7 @@ export default function AuditTool() {
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <div className="ui-group ui-quiet">
               {SECTION_VIEWS[section]
                 .filter((v) => !GROUP_KEYS.includes(v.id as GroupKey) || state.groups[v.id as GroupKey].on)
                 .map((v) => {
@@ -195,6 +194,7 @@ export default function AuditTool() {
                     </Pill>
                   );
                 })}
+              </div>
               {section === "audit" && (
                 <>
                   <span className="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { renderPdfCover, type CoverFormat } from "@/lib/render-pdf-cover";
 
 type Item = {
@@ -30,8 +30,10 @@ function outputName(file: File, format: CoverFormat) {
   return `${file.name.replace(/\.pdf$/i, "")}-cover.${EXTENSIONS[format]}`;
 }
 
-const supportsFolders = () =>
-  typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
+const supportsFolders = () => typeof window.showDirectoryPicker === "function";
+const never = () => () => {};
+/** False while the server's page is being picked up, so both draw the same thing. */
+const useFolders = () => useSyncExternalStore(never, supportsFolders, () => false);
 
 /** Every PDF in a folder and its subfolders, with the folder that holds each. */
 async function collectPdfs(dir: FileSystemDirectoryHandle, out: { file: File; dir: FileSystemDirectoryHandle }[]) {
@@ -57,6 +59,7 @@ function triggerDownload(url: string, filename: string) {
 }
 
 export default function PdfCoverTool() {
+  const folders = useFolders();
   const [items, setItems] = useState<Item[]>([]);
   const [scale, setScale] = useState(2);
   const [format, setFormat] = useState<CoverFormat>("image/png");
@@ -220,13 +223,13 @@ export default function PdfCoverTool() {
         >
           Choose PDFs
         </button>
-        {supportsFolders() && (
+        {folders && (
           <button
             type="button"
             onClick={chooseFolder}
             className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
           >
-            📁 Choose folder (lets you save next to each PDF)
+            Choose folder (lets you save next to each PDF)
           </button>
         )}
         <input

@@ -34,13 +34,15 @@ export type SyncState = {
   /** Error log entries not in the database yet. */
   pendingLog: number;
   message: string;
+  /** The query to run in Supabase, when that's what is missing. */
+  sql: string;
   retryAt: number;
   lastSyncedAt: number;
   /** The browser can finish saving after the app is closed (public/sw.js, Background Sync). */
   background: boolean;
 };
 
-let state: SyncState = { status: "starting", pending: new Set(), pendingLog: 0, message: "", retryAt: 0, lastSyncedAt: 0, background: false };
+let state: SyncState = { status: "starting", pending: new Set(), pendingLog: 0, message: "", sql: "", retryAt: 0, lastSyncedAt: 0, background: false };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -114,6 +116,7 @@ async function initialScan() {
   for (const f of await db.folders.toArray()) check("folders", f.id, f.updatedAt);
   for (const l of await db.links.toArray()) check("links", l.id, l.updatedAt);
   for (const c of await db.client_state.toArray()) check("client_state", c.id, c.updatedAt);
+  for (const t of await db.tracker.toArray()) check("tracker", t.id, t.updatedAt);
   tombstoneKeys = new Set((await db.tombstones.toCollection().primaryKeys()).map(String));
 }
 
@@ -216,7 +219,7 @@ async function post(body: PushBody) {
   const res = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw Object.assign(new Error(data?.error ?? `The database answered ${res.status}.`), { status: res.status, code: data?.code as string | undefined });
+    throw Object.assign(new Error(data?.error ?? `The database answered ${res.status}.`), { status: res.status, code: data?.code as string | undefined, sql: data?.sql as string | undefined });
   }
 }
 
@@ -233,7 +236,7 @@ async function push() {
     const { entries, cleared } = logChanges();
     if (!puts.length && !tombstones.length && !entries.length && cleared === undefined) {
       failures = 0;
-      set({ status: "synced", message: "", lastSyncedAt: state.lastSyncedAt || Date.now() });
+      set({ status: "synced", message: "", sql: "", lastSyncedAt: state.lastSyncedAt || Date.now() });
       return;
     }
     set({ status: "saving", message: "" });
@@ -249,11 +252,13 @@ async function push() {
         // storage blocked
       }
     }
-    for (let i = 0; i < puts.length; i += CHUNK) {
-      const batch = puts.slice(i, i + CHUNK);
-      const body: PushBody = { puts: {} };
-      for (const c of batch) (body.puts![c.table] ??= []).push(c.record);
-      await post(body);
+    // One table per batch, so a table whose SQL hasn't been run yet can't hold back the others.
+    const batches = SYNCED_TABLES.flatMap((table) => {
+      const mine = puts.filter((c) => c.table === table);
+      return Array.from({ length: Math.ceil(mine.length / CHUNK) }, (_, i) => ({ table, batch: mine.slice(i * CHUNK, (i + 1) * CHUNK) }));
+    });
+    for (const { table, batch } of batches) {
+      await post({ puts: { [table]: batch.map((c) => c.record) } });
       // Marked saved at the version that was sent: an edit made meanwhile stays waiting.
       await db.synced.bulkPut(batch.map((c) => ({ key: c.key, rev: c.record.updatedAt })));
       // Done, unless it was edited again meanwhile (then it waits for the next round).
@@ -277,10 +282,10 @@ async function push() {
     // Anything still tracked (changed again while sending) gets another round; a round with
     // nothing new to send makes no server call.
     if ([...dirty.values()].some((rev) => rev >= 0)) syncSoon(300);
-    set({ status: "synced", message: "", lastSyncedAt: Date.now() });
+    set({ status: "synced", message: "", sql: "", lastSyncedAt: Date.now() });
   } catch (err) {
     failures++;
-    const e = err as Error & { status?: number; code?: string };
+    const e = err as Error & { status?: number; code?: string; sql?: string };
     // Wait longer after each failure: 2s, 4s, 8s … up to a minute.
     const wait = Math.min(60_000, 2000 * 2 ** Math.min(failures - 1, 5));
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
@@ -288,6 +293,7 @@ async function push() {
     set({
       status,
       message: offline ? "No internet connection." : e.status === 401 ? "Log in to save to the database." : e.message || "Couldn't reach the database.",
+      sql: e.sql ?? "",
       retryAt: Date.now() + wait,
     });
     // Logged once per problem (not every retry); being offline or logged out isn't an error.
@@ -312,7 +318,7 @@ async function pull() {
   const res = await fetch("/api/sync", { cache: "no-store" });
   if (!res.ok) return;
   const remote = (await res.json()) as PullResponse;
-  await db.transaction("rw", [db.notes, db.folders, db.templates, db.links, db.client_state, db.synced, db.tombstones], async () => {
+  await db.transaction("rw", [db.notes, db.folders, db.templates, db.links, db.client_state, db.tracker, db.synced, db.tombstones], async () => {
     const marks = new Map((await db.synced.toArray()).map((m) => [m.key, m.rev]));
     const tombstones = new Set((await db.tombstones.toArray()).map((t) => t.key));
     for (const table of SYNCED_TABLES) {

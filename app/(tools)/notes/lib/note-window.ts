@@ -75,6 +75,11 @@ export const openNote = (id: string, path = window.location.pathname) => {
   write({ ...read(), id, minimized: false, path });
 };
 export const closeNoteWindow = () => write({ ...read(), id: null, minimized: false });
+/** Closes the window if it has one of these notes open (they're being deleted). */
+export const closeNoteWindowOf = (ids: string[]) => {
+  const { id } = read();
+  if (id && ids.includes(id)) closeNoteWindow();
+};
 export const setMinimized = (minimized: boolean) => write({ ...read(), minimized });
 export const setWide = (wide: boolean) => write({ ...read(), wide });
 

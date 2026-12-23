@@ -13,6 +13,7 @@ import StartClient from "./start-client";
 import { NoteSyncBadge } from "./sync-status";
 import { db, deleteNoteWithConfirm, isOwnWrite, listFolders, onRecordsChanged, readNote, type Note } from "./lib/db";
 import { useNoteSummary } from "./lib/note-index";
+import { addPickedScreenshots, imagesIn } from "./lib/screenshot-paste";
 import { closeNoteWindow, setMinimized, setWide, useNoteWindow } from "./lib/note-window";
 import { displayTitle } from "./lib/search";
 import { useActiveClient } from "@/lib/active-client";
@@ -53,7 +54,7 @@ function useMediaQuery(query: string) {
 }
 
 /** The parts of a note its two pages keep while it's open. (The folder and tags update themselves.) */
-const FORM_FIELDS = ["title", "content", "links", "opportunity", "opportunities", "sections", "sectionLinks", "design", "compliance"] as const;
+const FORM_FIELDS = ["title", "content", "links", "opportunity", "opportunities", "sections", "sectionLinks", "design", "rfqa", "compliance"] as const;
 const sameText = (a: Note, b: Note) => FORM_FIELDS.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 
 /**
@@ -193,6 +194,7 @@ function OpenNote({ id, wide }: { id: string; wide: boolean }) {
   // The page behind doesn't scroll while the wheel is over the window (see keepWheelInside).
   const wheelGuard = useCallback((el: HTMLDivElement | null) => (el ? keepWheelInside(el) : undefined), []);
   const saveRef = useRef<SaveNote | null>(null);
+  const firstField = () => activeRegistry.list()[0]?.editor ?? null;
 
   // A stale id after a reload, or a note deleted elsewhere.
   useEffect(() => {
@@ -213,6 +215,17 @@ function OpenNote({ id, wide }: { id: string; wide: boolean }) {
           className={`ui-window pointer-events-auto flex h-[min(94vh,64rem)] min-w-0 flex-1 flex-col overflow-hidden text-foreground ${
             wide ? "max-w-[76rem]" : "max-w-[54rem]"
           }`}
+          // A screenshot dropped beside a field still counts (the browser would open it instead).
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            if (e.defaultPrevented || !e.dataTransfer.types.includes("Files")) return;
+            e.preventDefault();
+            const images = imagesIn(e.dataTransfer);
+            const target = active?.editor ?? firstField();
+            if (target && images.length) addPickedScreenshots(target, images, !!active);
+          }}
         >
           <header className="ui-titlebar shrink-0 flex-wrap gap-2 px-3 py-1.5 sm:flex-nowrap">
             {noteIcon}
@@ -237,7 +250,7 @@ function OpenNote({ id, wide }: { id: string; wide: boolean }) {
           {/* One format bar for every field, next to the page tabs. */}
           <div className="flex shrink-0 flex-wrap-reverse items-center gap-x-2 border-b border-[var(--color-zinc-200)]">
             <div className="min-w-0 flex-1">
-              <FormatBar key={active?.id ?? "none"} editor={active?.editor ?? null} hint="Click a field to format it" />
+              <FormatBar key={active?.id ?? "none"} editor={active?.editor ?? null} hint="Click a field to format it" firstField={firstField} />
             </div>
             {/* Page 1: the note. Page 2: compliance guidelines to highlight and check off. */}
             <div role="tablist" aria-label="Note pages" className="ui-tabs m-1.5 shrink-0 text-xs">

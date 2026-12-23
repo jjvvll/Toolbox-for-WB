@@ -1,101 +1,144 @@
-/* Night desk, the same tokens as the Toolbox (app/globals.css). */
+/* Tiles: the same look as the Toolbox (app/globals.css). Filled tiles instead of outlines; round
+   means press, big soft corners mean a container, and joined things have small corners where they touch. */
+@font-face { font-family: "Google Sans Flex"; src: url(google-sans-flex.woff2) format("woff2"); font-weight: 1 1000 }
 :root {
-  --ground: #161615; --well: #1b1b1a; --panel: #252523; --box: #2f2f2c; --raised: #42423d; --band: #3b392e; --band-line: #625e4a;
-  --ink: #efede4; --soft: #c4c1b5; --line: #53524b; --edge: #68665d; --control: #8f8d82;
+  --ground: #161615; --well: #1b1b1a; --panel: #1f1f1e; --rail: #252523; --box: #2f2f2c; --nest: #3a3a36; --raised: #474741; --track: #42423d;
+  --band-line: #625e4a; --ink: #efede4; --soft: #c4c1b5; --line: #3f3e39; --edge: #68665d; --control: #8f8d82;
   --tint: #4b4833; --accent: #e8d88c; --accent-hover: #f0e3a5; --on-accent: #2b2610; --danger: #f29a8f; --ok: #8dd7b5; --warn: #f3bf99;
+  --press: 18px; --tile: 20px; --joint: 7px;
   --mono: ui-monospace, Consolas, monospace;
   color-scheme: dark;
 }
 * { box-sizing: border-box }
-body { margin: 0; font: 13px/1.45 Geist, system-ui, sans-serif; color: var(--ink); background: var(--ground); scrollbar-color: var(--edge) transparent }
+body { margin: 0; padding: 10px; font: 13px/1.45 "Google Sans Flex", system-ui, sans-serif; color: var(--ink); background: var(--ground); scrollbar-color: var(--edge) transparent }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 ::selection { background: #5f5830; color: #fff }
 
 /* ---------- controls ---------- */
 input, select, textarea, button { font: inherit; color: inherit }
-input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea { border: 1px solid var(--control); border-radius: 6px; padding: 5px 7px; background: var(--well); width: 100% }
+input:not([type=checkbox], [type=radio], [type=range], [type=color]), textarea { border: 1px solid var(--control); border-radius: 13px; padding: 6px 11px; background: var(--well); width: 100% }
 ::placeholder { color: #a09d91 }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent) }
 textarea { height: 160px; font: 12px/1.45 var(--mono); resize: vertical; margin: 4px 0 }
-button, .filebtn { border: 1px solid var(--edge); border-radius: 6px; background: var(--raised); padding: 5px 10px; cursor: pointer; font-weight: 500; transition: background-color .12s }
-button:hover, .filebtn:hover { background: var(--tint) }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600 }
+button, .filebtn { border: 0; border-radius: var(--press); background: var(--raised); padding: 6px 13px; cursor: pointer; font-weight: 600; transition: background-color .12s, border-radius .16s }
+button:hover, .filebtn:hover { background: var(--band-line) }
+button.primary { background: var(--accent); color: var(--on-accent); font-weight: 700 }
 button.primary:hover { background: var(--accent-hover) }
 button:disabled { opacity: .5; cursor: default }
 .filebtn { display: inline-block }
 label { font-weight: 500 }
 summary { cursor: pointer; font-weight: 600 }
 
-/* ---------- the client, at the top ---------- */
-.top { padding: 12px; border-bottom: 1px solid var(--band-line); background: var(--band) }
+/* A drop-down is a pill, and its list is in the same style. */
+select { width: 100%; border: 0; border-radius: var(--press); padding: 6px 12px; background: var(--raised); font-weight: 500; cursor: pointer }
+select:hover { background: var(--band-line) }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select }
+  select { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 0; padding-right: 9px; white-space: nowrap }
+  select selectedcontent, select { overflow: hidden; text-overflow: ellipsis }
+  select::picker-icon { content: ""; flex: none; width: 13px; height: 13px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat }
+  select::picker(select) { margin-block: 4px; max-width: calc(100vw - 16px); border: 1px solid var(--band-line); border-radius: var(--tile); background: var(--panel); box-shadow: 0 12px 32px #000a; color: var(--ink); padding: 5px; scrollbar-width: thin }
+  option { min-height: 0; border-radius: 14px; padding: 6px 11px; font-size: 13px }
+  option:is(:hover, :focus-visible) { background: var(--raised) }
+  option:checked { background: var(--tint); color: var(--accent); font-weight: 700 }
+  option::checkmark { display: none }
+  optgroup { padding: 4px 0; color: var(--soft); font-size: 11px } optgroup option { color: var(--ink) }
+}
+
+/* ---------- the client, at the top: tinted while their timer runs ---------- */
+.top { padding: 14px; border-radius: 24px; background: var(--box) }
+.top:has(.timer:not(.paused)) { background: var(--tint); --raised: var(--band-line); --track: #625e4a }
 .who { display: flex; gap: 6px; align-items: center }
-.client { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.client { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .who .client { flex: 1; min-width: 0 }
-.who select { width: 96px; padding: 3px 4px; font-size: 12px }
-.who button { padding: 2px 8px }
-.timer { font-size: 34px; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin: 4px 0 }
+.who select { width: 100px; padding-block: 4px; font-size: 12px }
+.who button { display: grid; place-items: center; width: 29px; height: 29px; padding: 0; border-radius: 50% }
+.timer { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 8px 0 6px }
 .timer.low { color: var(--danger) } .timer.paused { color: var(--soft) }
-.bar { height: 4px; border-radius: 2px; background: var(--well); overflow: hidden }
-.bar div { height: 100%; background: var(--accent); width: 0 }
-.status { font-size: 12px; color: var(--soft); margin: 5px 0 8px }
-.source { font-size: 11px; margin: -4px 0 6px } .source.tab { color: var(--ok) } .source.db { color: var(--warn) }
+.bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden }
+.bar div { height: 100%; border-radius: 3px; background: var(--accent); width: 0 }
+.status { font-size: 12px; color: var(--soft); margin: 7px 0 8px }
+.source { font-size: 11px; margin: -4px 0 8px } .source.tab { color: var(--ok) } .source.db { color: var(--warn) }
 .swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px }
-.sw { width: 28px; height: 28px; border: 1px solid var(--control); padding: 0 }
-.sw:hover { outline: 2px solid var(--ink); outline-offset: 1px }
-.banner { margin: 10px 12px; padding: 8px 10px; border: 1px solid #6a3c3c; border-radius: 6px; background: #3b2a2b; color: #f9c4bd; font-weight: 500 }
+.sw { width: 30px; height: 30px; border: 1px solid #ffffff59; border-radius: 11px; padding: 0 }
+.sw:hover { border-radius: 50%; outline: 2px solid var(--ink); outline-offset: 1px }
+.top .row:last-child { margin-bottom: 0 }
+.banner { margin: 8px 0; padding: 10px 14px; border-radius: var(--tile); background: #5a3431; color: #ffd9d3; font-weight: 500 }
 
 /* ---------- tabs and layout ---------- */
-.tabs { display: flex; gap: 2px; margin: 10px 12px 0; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--well) }
-.tabs button { flex: 1; padding: 6px; border-color: transparent; background: none; color: var(--soft) }
-.tabs button:hover { color: var(--ink); background: var(--panel) }
-.tabs button.on { background: var(--accent); color: var(--on-accent); font-weight: 600 }
-section { margin: 10px 12px 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }
+.tabs, .pills { display: flex; gap: 3px }
+.tabs { margin: 8px 0 }
+.tabs button { flex: 1; padding: 8px 2px }
+:is(.tabs, .pills) button { border-radius: var(--joint) }
+:is(.tabs, .pills) button:first-child { border-start-start-radius: var(--press); border-end-start-radius: var(--press) }
+:is(.tabs, .pills) button:last-child { border-start-end-radius: var(--press); border-end-end-radius: var(--press) }
+:is(.tabs, .pills) button.on { border-radius: var(--press); background: var(--accent); color: var(--on-accent); font-weight: 700 }
+section { padding: 14px; border-radius: 24px; background: var(--rail) }
+section > :first-child { margin-top: 0 } section > :last-child { margin-bottom: 0 }
+#noteEmpty:empty { display: none } #checklist > .label:first-child { margin-top: 0 }
 .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap }
 .row input:not([type=checkbox]), .row select { flex: 1; min-width: 0 }
 .check { display: flex; gap: 5px; align-items: center } .check input { width: auto }
-.label { font-weight: 600; margin: 12px 0 2px } .muted { color: var(--soft); font-weight: 400 }
+.label { font-weight: 700; margin: 14px 0 4px } .muted { color: var(--soft); font-weight: 400 }
 .lbl { display: block; font-size: 11px; font-weight: 500; margin-top: 6px }
 .note { font-size: 12px; color: var(--soft); min-height: 16px } .note.bad { color: var(--danger); font-weight: 500 } .note.ok { color: var(--ok); font-weight: 500 }
-.mono { font: 11px/1.4 var(--mono); word-break: break-all; border: 1px solid var(--line); border-radius: 6px; background: var(--well); padding: 5px 7px; margin-bottom: 4px }
+.mono { font: 11px/1.4 var(--mono); word-break: break-all; border-radius: 12px; background: var(--well); padding: 7px 10px; margin-bottom: 4px }
 
 /* ---------- notes ---------- */
-.cl, details.sec { border: 1px solid var(--line); border-radius: 6px; background: var(--box); margin: 0 0 8px; overflow: hidden }
-.cl h3, details.sec > summary { background: var(--band) }
-.cl h3 { margin: 0; padding: 6px 8px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between }
-.item { display: flex; gap: 7px; padding: 5px 8px; border-bottom: 1px solid var(--line); align-items: flex-start } .item:last-child { border-bottom: 0 }
+.cl, details.sec { border-radius: var(--joint); background: var(--box); margin: 0 0 3px; overflow: hidden }
+.cl h3 { margin: 0; padding: 10px 13px 4px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between }
+/* Tiles in a list are joined: big corners only at its two ends. */
+:is(.cl, details.sec):first-child { border-start-start-radius: var(--tile); border-start-end-radius: var(--tile) }
+:is(.cl, details.sec):last-child { border-end-start-radius: var(--tile); border-end-end-radius: var(--tile); margin-bottom: 8px }
+.item { display: flex; gap: 7px; padding: 5px 13px; align-items: flex-start } .item:last-child { padding-bottom: 11px }
 .item input { margin-top: 2px; width: auto }
 .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex: none }
 .item .t { flex: 1; white-space: pre-wrap; word-break: break-word } .item.done .t { text-decoration: line-through; color: #b6b3a7 }
-details.sec > summary { padding: 6px 8px }
-details.sec[open] > summary { border-bottom: 1px solid var(--line) }
-.rich { padding: 8px; max-height: 320px; overflow: auto; word-break: break-word } .rich p { margin: 0 0 6px } .rich ul, .rich ol { padding-left: 18px; margin: 0 0 6px }
+details.sec > summary { padding: 10px 13px }
+details.sec > summary:hover { background: var(--nest) }
+.rich { padding: 2px 13px 11px; max-height: 320px; overflow: auto; word-break: break-word } .rich p { margin: 0 0 6px } .rich ul, .rich ol { padding-left: 18px; margin: 0 0 6px }
 .rich mark { color: #111; padding: 0 2px } .rich mark * { color: inherit }
 a { color: var(--accent) }
-.sec .tools { padding: 0 8px 8px } .links { padding: 8px; margin: 0; list-style: none } .links li { margin-bottom: 3px; word-break: break-all }
+.sec .tools { padding: 0 13px 12px } .links { padding: 2px 13px 11px; margin: 0; list-style: none } .links li { margin-bottom: 3px; word-break: break-all }
+
+/* ---------- BD tab: a whole row copies ---------- */
+.pageitem { margin: 0 0 12px } .pageitem h4 { margin: 0 0 4px 4px; font-size: 13px; font-weight: 700 }
+.bdline { display: flex; gap: 4px; margin: 0 0 3px }
+.bdcopy { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; text-align: left; background: var(--box); border-radius: 17px; padding: 8px 13px; font-weight: 400 }
+.bdcopy:hover { background: var(--nest) }
+.bdline + .bdline .bdcopy { border-start-start-radius: var(--joint); border-start-end-radius: var(--joint) }
+.bdline:has(+ .bdline) .bdcopy { border-end-start-radius: var(--joint); border-end-end-radius: var(--joint) }
+.bdcopy .v { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap }
+.bdcopy .k { flex: none; width: 78px; font-size: 11px; color: var(--soft); overflow-wrap: anywhere } .bdcopy .c { flex: none; font-size: 11px; color: var(--accent); min-width: 42px; text-align: right }
+.bdline a { flex: none; align-self: center; font-size: 11px; padding: 6px 4px }
+
+/* ---------- rules tab ---------- */
+#textBox { border: 1px solid var(--control); border-radius: var(--tile); background: var(--well); margin: 4px 0; padding: 11px 13px }
+#textBox :is(h1, h2, h3) { font-size: 14px; margin: 8px 0 4px } #textBox > :first-child { margin-top: 0 } #textBox li > p { margin: 0 }
 
 /* ---------- CSS tab ---------- */
 /* Each fold-out and the insert form is its own container. */
-#colorsBox, #codeBox, #aiBox, #bundleBox, #kitBox, #insertBox { border: 1px solid var(--line); border-radius: 6px; background: var(--box); margin: 8px 0; padding: 0 10px }
-#insertBox { padding-bottom: 8px }
+#colorsBox, #codeBox, #aiBox, #bundleBox, #kitBox, #insertBox { border-radius: var(--tile); background: var(--box); margin: 8px 0; padding: 3px 14px }
+#insertBox { padding-bottom: 11px }
 details[open]:is(#colorsBox, #codeBox, #aiBox, #bundleBox, #kitBox) { padding-bottom: 10px }
-.pills { display: flex; gap: 6px; margin: 8px 0 } .pills button { padding: 4px 11px }
-.pills button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600 }
-.designs { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--box) }
-.designs h4 { margin: 0; padding: 5px 8px; background: var(--band); color: var(--ink); border-bottom: 1px solid var(--line); position: sticky; top: 0; font-size: 12px; font-weight: 600 }
-.designs label { display: flex; gap: 7px; padding: 5px 8px; font-weight: 400; cursor: pointer; border-bottom: 1px solid var(--line) }
-.designs label:last-child { border-bottom: 0 }
+.pills { margin: 8px 0 } .pills button { padding: 6px 13px }
+.designs { max-height: 280px; overflow: auto; border-radius: var(--tile); background: var(--box) }
+:is(#colorsBox, #codeBox, #aiBox, #bundleBox, #kitBox) .designs { background: var(--nest) }
+.designs h4 { margin: 0; padding: 8px 13px 6px; background: var(--nest); color: var(--ink); position: sticky; top: 0; font-size: 12px; font-weight: 700 }
+.designs label { display: flex; gap: 7px; padding: 6px 13px; font-weight: 400; cursor: pointer }
+.designs label:has(input:checked) { background: var(--tint); font-weight: 600 }
 .designs label:hover { background: var(--tint) } .designs label input { width: auto; margin-top: 2px }
 #colorsBox summary, #codeBox summary, #aiBox summary, #bundleBox summary, #pickResult summary, #kitBox summary { font-size: 12px; margin: 8px 0 }
 #codeBox textarea, #aiBox textarea, #bundleBox textarea, #pickResult textarea { font: 11px/1.4 var(--mono) }
 .colorlist { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 }
 .crow { display: flex; align-items: center; gap: 6px; font-size: 11px; width: 100% } .crow select { flex: 1; min-width: 0; font-size: 11px } .crow input[type=range] { width: 70px }
-.dot2 { width: 14px; height: 14px; border: 1px solid var(--control); border-radius: 3px; flex: none }
+.dot2 { width: 14px; height: 14px; border: 1px solid var(--control); border-radius: 5px; flex: none }
 .pick { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; font-size: 11px } .pick button { flex: none }
 .place-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
-.place-grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 2px }
-.place-cell { height: 18px; padding: 0; border: 1px solid var(--control); border-radius: 3px; background: var(--well) }
-.place-cell.on { background: var(--accent); border-color: var(--accent) }
-.kititem { border: 1px solid var(--line); border-radius: 6px; background: var(--box); margin: 6px 0; padding: 6px 8px }
-.kititem .kh { display: flex; gap: 6px; align-items: center } .kititem input:not([type=checkbox]) { flex: 1; min-width: 0; padding: 2px 5px; font-weight: 500 }
-.kititem button { padding: 1px 7px } .kititem .ks { font: 11px var(--mono); color: var(--soft); word-break: break-all; margin-top: 3px }
+.place-grid { display: grid; grid-template-columns: repeat(3, 28px); gap: 3px }
+.place-cell { height: 20px; padding: 0; border-radius: 6px; background: var(--raised) }
+.place-cell.on { border-radius: 10px; background: var(--accent) }
+.kititem { border-radius: 15px; background: var(--nest); margin: 0 0 3px; padding: 9px 11px }
+.kititem .kh { display: flex; gap: 6px; align-items: center } .kititem input:not([type=checkbox]) { flex: 1; min-width: 0; padding: 3px 9px; font-weight: 500 }
+.kititem button { padding: 3px 10px } .kititem .ks { font: 11px var(--mono); color: var(--soft); word-break: break-all; margin-top: 3px }
 [hidden] { display: none !important }

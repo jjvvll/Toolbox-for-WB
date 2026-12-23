@@ -1,5 +1,9 @@
 import Dexie, { type EntityTable } from "dexie";
 import { askConfirm, askText } from "@/components/ask-dialog";
+import { BD_LINKS } from "./bd-links";
+
+export { BD_LINKS };
+export { complianceEntries, complianceOf } from "./compliance";
 
 /** The link fields at the top of a note. */
 export const LINK_FIELDS = [
@@ -71,26 +75,6 @@ export type CompliancePart = {
 export type Compliance = Partial<Record<ComplianceKey, CompliancePart>>;
 export const EMPTY_COMPLIANCE_PART: CompliancePart = { notes: "" };
 
-/**
- * A part's entries. Parts saved before entries existed are converted the same way the SQL
- * view does it: each older title becomes an entry, the first one taking the part's old link;
- * a link with no titles becomes one unnamed entry.
- */
-export function complianceEntries(part: CompliancePart | undefined): ComplianceEntry[] {
-  if (!part) return [];
-  if (Array.isArray(part.entries)) return part.entries;
-  const link = part.link?.trim() ?? "";
-  if (part.titles?.length) return part.titles.map((title, i) => ({ title, link: i === 0 ? link : "" }));
-  return link ? [{ title: "", link }] : [];
-}
-
-/** A note's compliance parts. Text from the first version (one text area) goes under State compliance. */
-export function complianceOf(note: Pick<Note, "compliance">): Compliance {
-  const c = note.compliance;
-  if (typeof c === "string") return c ? { state: { notes: c } } : {};
-  return c ?? {};
-}
-
 export type Note = {
   id: string;
   title: string;
@@ -107,6 +91,8 @@ export type Note = {
   sectionLinks?: Partial<Record<SectionKey, string>>;
   /** The Design section's extra fields. */
   design?: DesignDetails;
+  /** Notes for the RFQA message, a bullet each (Tiptap HTML). */
+  rfqa?: string;
   /**
    * Page 2 of the note window: pasted compliance guidelines, in three parts. A plain string
    * is the first version (one big text area); `complianceOf` reads either.
@@ -159,22 +145,85 @@ export type Link = {
 /**
  * A client's color palette or timer (each note is a client), so they follow you to other
  * computers. Worked on in localStorage (see lib/active-client); notes/lib/client-sync.ts copies
- * it here and back.
+ * it here and back. Also a client's page copy (tracker/lib/page-copy) and the guideline links
+ * (notes/lib/guides), which only live here.
  */
 export type ClientState = {
-  /** `<note id>:palette` or `<note id>:timer`; `_general:…` with no client open. */
+  /** `<note id>:palette` or `<note id>:timer`; `_general:…` with no client open. `<website id>:seo` or `:verbiage`. */
   id: string;
-  /** The note's id; empty for no client. */
+  /** The note's id (for page copy, the tracker website's); empty for no client. */
   client: string;
-  /** `active` is the one record `_app:active`: which client is open, everywhere (value: { client }). */
-  kind: "palette" | "timer" | "active";
+  /** Two are one record for the whole app: `active` (`_app:active`, which client is open: { client }) and `guides` (`_app:guides`). */
+  kind: "palette" | "timer" | "active" | "seo" | "verbiage" | "guides";
   /** What the tool saves; null once removed (a stopped timer). */
   value: unknown;
   updatedAt: number;
 };
 
-/** The tables copied to the database (Supabase). */
-export const SYNCED_TABLES = ["notes", "folders", "templates", "links", "client_state"] as const;
+export type BdPhone = { id: string; label: string; number: string };
+/** What a client's briefing document (BD) says. The link to the document itself is on their note. */
+export type BriefingDoc = {
+  name: string;
+  email: string;
+  phones: BdPhone[];
+  /** The id of the main one; the first when not picked. */
+  mainPhone?: string;
+  address: string;
+  links: Partial<Record<(typeof BD_LINKS)[number]["key"], string>>;
+  linkNotes: string;
+};
+
+/**
+ * One job in the Tracker tool: a website built from scratch (WD) or a revision round (RR).
+ * What each plan and type is worth, and how the name is read, is in tracker/lib/model.ts.
+ */
+export type TrackerEntry = {
+  id: string;
+  kind: "wd" | "rr";
+  /** The full Salesforce name, like "Jane Doe - Client Revision - RR - 2"; the client and round are read from it. */
+  name: string;
+  /** The plan (WD) or revision type (RR): a key of RATES; empty when not known. */
+  type: string;
+  status: "" | "rfqa" | "sfa" | "done" | "paused";
+  /** Why it's paused; empty when it isn't. */
+  pausedFor: "" | "hic" | "ds" | "other";
+  /** What "other" is. */
+  pausedNote: string;
+  /** The work day in the Philippines, YYYY-MM-DD; empty when not known. */
+  date: string;
+  /** The day it was first marked RFQA (or SFA or Done, if it skipped that): when its effort units count, also if it's paused later. Not on spreadsheet jobs, which count on their date. */
+  countedOn?: string;
+  /** When it was marked RFQA, SFA and Done. */
+  times?: { rfqa?: number; sfa?: number; done?: number };
+  /** 1 to 5, or null. */
+  score: number | null;
+  template: string;
+  salesforce: string;
+  frontEnd: string;
+  domain: string;
+  notes: string;
+  /** The client's note, when picked by hand (otherwise it's found by name). */
+  noteId?: string;
+  /** Websites only: the user's own tags. */
+  tags?: string[];
+  /** Websites only: picked to show on the team lead's weekly call. */
+  showcase?: boolean;
+  /** The client's briefing document: one per client, on their website (WD). */
+  bd?: BriefingDoc;
+  /** The agent's or team's bio, which the page copy is written from. Set (even if empty) once this website holds page copy. */
+  bio?: string;
+  /** Time left on its timer, kept here while the client's timer is on another of their jobs. */
+  timer?: { totalMs: number; pausedMs: number };
+  /** Only on entries from the spreadsheet: the client's note is where these are kept now. */
+  brokerage?: string;
+  mls?: string;
+  state?: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+/** The tables copied to the database (Supabase). The newest is last: until its SQL is run, the ones before it still save. */
+export const SYNCED_TABLES = ["notes", "folders", "templates", "links", "client_state", "tracker"] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
 /** The last version of a record the database has: `rev` is the record's updatedAt when it was saved there. */
@@ -191,6 +240,7 @@ export const db = new Dexie("toolbox-notes") as Dexie & {
   templates: EntityTable<Template, "id">;
   links: EntityTable<Link, "id">;
   client_state: EntityTable<ClientState, "id">;
+  tracker: EntityTable<TrackerEntry, "id">;
   synced: EntityTable<SyncMark, "key">;
   tombstones: EntityTable<Tombstone, "key">;
 };
@@ -210,11 +260,14 @@ db.version(3).stores({
 db.version(4).stores({
   client_state: "id, client",
 });
+db.version(5).stores({
+  tracker: "id, kind, date",
+});
 
 // Every change gets a fresh updatedAt, which is how the sync spots what the database
 // doesn't have yet. A write that sets updatedAt itself (like a record coming from the
 // database) keeps its own.
-for (const table of [db.notes, db.folders, db.templates, db.links, db.client_state]) {
+for (const table of [db.notes, db.folders, db.templates, db.links, db.client_state, db.tracker]) {
   const t = table as unknown as EntityTable<{ id: string; updatedAt?: number }, "id">;
   t.hook("creating", (_key, obj) => {
     if (!obj.updatedAt) obj.updatedAt = Date.now();
@@ -240,7 +293,7 @@ export type RecordChanges = {
 };
 
 const changeListeners = new Set<(c: RecordChanges) => void>();
-/** Calls `fn` after every committed write to notes, folders, templates, links or client state. Returns the unsubscribe. */
+/** Calls `fn` after every committed write to a synced table. Returns the unsubscribe. */
 export function onRecordsChanged(fn: (c: RecordChanges) => void) {
   changeListeners.add(fn);
   return () => void changeListeners.delete(fn);

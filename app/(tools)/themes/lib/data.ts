@@ -3,7 +3,7 @@
 
 import type { SiteTemplate } from "../../sections/lib/template";
 
-export type GroupId = "styles" | "lowest" | "middle" | "premium" | "moods" | "effects" | "logo" | "logo-hover" | "layouts";
+export type GroupId = "photo" | "homes" | "styles" | "lowest" | "middle" | "premium" | "moods" | "effects" | "logo" | "logo-hover" | "layouts";
 
 export type Design = {
   id: string;
@@ -24,6 +24,8 @@ export type ThemeData = {
 };
 
 export const GROUP_LABELS: Record<GroupId, string> = {
+  photo: "Photobook & more",
+  homes: "Homes & listings",
   styles: "Gallery styles",
   lowest: "Lowest tier",
   middle: "Middle tier",

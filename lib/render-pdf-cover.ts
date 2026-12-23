@@ -67,3 +67,51 @@ export async function renderPdfCover(
   const blob = await canvasToBlob(canvas, format, quality);
   return { blob, width: canvas.width, height: canvas.height, pageCount };
 }
+
+/** Browsers fail to draw canvases much larger than this. */
+const MAX_PIXELS = 100_000_000;
+
+/** An open PDF whose pages can be drawn one by one. Call `close` when done with it. */
+export type OpenPdf = {
+  pageCount: number;
+  /**
+   * Draws page `number` (from 1) at `scale` (1 = 72 dpi), or `width` pixels wide. A page too big
+   * for the browser is drawn as large as it can be, and `reduced` is true.
+   */
+  renderPage(number: number, size: { scale: number } | { width: number }): Promise<{ canvas: HTMLCanvasElement; reduced: boolean }>;
+  close(): Promise<void>;
+};
+
+export async function openPdf(file: File): Promise<OpenPdf> {
+  const { pdfjs, worker } = await loadPdfJs();
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), worker });
+  let pdf: PdfJs.PDFDocumentProxy;
+  try {
+    pdf = await task.promise;
+  } catch (err) {
+    await task.destroy();
+    const name = err instanceof Error ? err.name : "";
+    if (name === "PasswordException") throw new Error("This PDF is locked with a password. Save an unlocked copy first.");
+    if (name === "InvalidPDFException") throw new Error("This isn't a PDF, or the file is damaged.");
+    throw err;
+  }
+  return {
+    pageCount: pdf.numPages,
+    async renderPage(number, size) {
+      const page = await pdf.getPage(number);
+      const base = page.getViewport({ scale: 1 });
+      const wanted = "scale" in size ? size.scale : size.width / base.width;
+      const largest = Math.sqrt(MAX_PIXELS / (base.width * base.height));
+      const viewport = page.getViewport({ scale: Math.min(wanted, largest) });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      await page.render({ canvas, viewport, background: "#ffffff" }).promise;
+      page.cleanup();
+      return { canvas, reduced: wanted > largest };
+    },
+    async close() {
+      await task.destroy();
+    },
+  };
+}

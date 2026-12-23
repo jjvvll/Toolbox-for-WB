@@ -3,7 +3,7 @@
 import type { Editor } from "@tiptap/react";
 import { memo, useCallback, useContext, useDeferredValue, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { EditorRegistryContext } from "./editor-registry";
-import { scanHighlights, type HighlightItem } from "./lib/highlight";
+import { scanHighlights, spotHighlight, type HighlightItem } from "./lib/highlight";
 
 type Item = HighlightItem & { key: string; editor: Editor };
 
@@ -37,13 +37,33 @@ function setDone(item: Item, done: boolean) {
   view.dispatch(tr);
 }
 
-/** Selects the highlight in its editor and scrolls it into view, unfolding its section if needed. */
+/** Marks the highlight in its editor and brings it to the middle of the note, unfolding its section if needed. */
 function jumpTo(item: Item) {
-  const section = item.editor.view.dom.closest("details");
+  const { editor, ranges } = item;
+  const section = editor.view.dom.closest("details");
   if (section) section.open = true;
-  const from = item.ranges[0].from;
-  const to = item.ranges[item.ranges.length - 1].to;
-  item.editor.chain().focus().setTextSelection({ from, to }).scrollIntoView().run();
+  const from = ranges[0].from;
+  const to = ranges[ranges.length - 1].to;
+  // The cursor goes there, but the text isn't selected: that would cover the highlight's color.
+  // Without the editor's own scrolling, which stops as soon as the text is just inside the edge.
+  editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(from).run();
+  spotHighlight(editor, ranges);
+  // Measured once the editor has the focus: the link strip under the note can appear with it.
+  requestAnimationFrame(() => requestAnimationFrame(() => !editor.isDestroyed && centerInNote(editor, from, to)));
+}
+
+/** Scrolls the note so this text is in the middle; text too tall to fit starts at the top instead. */
+function centerInNote(editor: Editor, from: number, to: number) {
+  let box = editor.view.dom.parentElement;
+  while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  if (!box) return;
+  const top = editor.view.coordsAtPos(from).top;
+  const height = editor.view.coordsAtPos(to, -1).bottom - top;
+  const space = Math.max(16, (box.clientHeight - height) / 2);
+  box.scrollBy({
+    top: top - box.getBoundingClientRect().top - space,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
 }
 
 /**

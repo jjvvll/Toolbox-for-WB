@@ -77,11 +77,15 @@ const flat = (text) =>
     )
     .replace(/style="([^"]*)"/g, (_all, inline) => 'style="' + inline.replace(RADIUS, (_m, prop) => prop + ":0") + '"');
 
-// The new layouts (scripts/make-concepts.mjs) sit in their own folder, one folder per theme and template.
-const CONCEPTS = ["Waterline", "Masthead", "Private Letter", "Side Column"];
-const concepts = (folder) => ({
-  id: "layouts",
-  designs: CONCEPTS.map((name, i) => ({
+// Written by scripts/make-concepts.mjs into their own folder, one folder per theme and template.
+const CONCEPTS = {
+  photo: ["Photobook", "Snapshots", "Film Strip", "Gallery Wall", "Streetscape", "Folded Brochure", "Postcards", "Collage", "Big Type"],
+  homes: ["Yard Signs", "Floor Plan", "Window View", "Archways", "Neighborhood Map", "Open House Invitation", "Key Tags", "Coffee Table Books", "Staircase", "Property Magazine"],
+  layouts: ["Waterline", "Masthead", "Private Letter", "Side Column"],
+};
+const concepts = (id, folder) => ({
+  id,
+  designs: CONCEPTS[id].map((name, i) => ({
     id: `${String(i + 1).padStart(2, "0")}-${name.toLowerCase().replace(/ /g, "-")}`,
     name,
     ...Object.fromEntries(["gallery", "heading", "profile"].map((part) => [part, read("Concepts", name, folder, `${part}.css`)])),
@@ -110,7 +114,8 @@ for (const [id, template] of Object.entries(TEMPLATES)) {
       })),
     })),
   };
-  data.groups.push(concepts(folder));
+  data.groups.unshift(concepts("photo", folder), concepts("homes", folder));
+  data.groups.push(concepts("layouts", folder));
   for (const key of ["headingHtml", "profileHtml"]) data[key] = flat(data[key]);
   for (const design of data.groups.flatMap((g) => g.designs))
     for (const key of ["gallery", "heading", "profile"]) if (design[key]) design[key] = flat(design[key]);
